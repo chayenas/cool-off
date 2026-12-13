@@ -1215,7 +1215,7 @@ async function record(addr){
     $('#rbuys').innerHTML=r.list.filter(b=>b.fwd6h!==null).slice(0,8).map(b=>`<div class="buy">${img(b.image)}<span><b>${esc(b.symbol)}</b> · ${new Date(b.ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span><span class="usd">$${b.usd.toFixed(b.usd<10?2:0)}</span><span class="tag ${b.fomo?'':'calm'}">${b.fomo?'after '+pctf(b.pump6h,0):'calm buy'}</span><span style="color:${b.fwd6h<0?'var(--green)':'var(--ochre)'}">6h ${pctf(b.fwd6h,0)}</span></div>`).join('');
   }catch(e){ $('#rline').textContent='Could not read this wallet.'; $('#rwhy').textContent=e.message }
 }
-$('#mineBtn').onclick=async()=>{ const v=$('#mint').value.trim(); const addr = wallet || (v.length>=32? v : await connect(true)); if(addr) record(addr) };
+$('#mineBtn').onclick=async()=>{ const v=$('#mint').value.trim(); const addr = (v.length>=32 && !(state&&v===state.mint)) ? v : (wallet || await connect(true)); if(addr) record(addr) };
 
 $('#f').onsubmit=e=>{e.preventDefault();check($('#mint').value)};
 loadHot();
