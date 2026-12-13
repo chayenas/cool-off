@@ -9,9 +9,9 @@ Live: **https://cool-off.pages.dev** · Proof: **https://cool-off.pages.dev/proo
 ## What it does
 
 1. **Read the wave.** For any Solana mint, Cool-Off pulls the token's top pool and its hourly candles from CoinGecko, then measures the move over the last six hours. Up 15% or more reads *hot* (cool off), 5 to 15% *warm*, anything less *all clear*.
-2. **Set a cooler price.** When it is hot, it suggests a price 8% below now and builds a **Jupiter limit order** (Trigger API) that you sign in your own wallet (Phantom, Solflare, Backpack). It only buys if the price cools to that level. Cool-Off never holds funds and adds no fee. **Buy at market anyway** sits right beside it.
+2. **Set a cooler price.** When it is hot, it suggests a price 8% below now and builds a **Jupiter limit order** (Trigger API) that you sign in your own wallet (Phantom, Solflare, Backpack). It only buys if the price cools to that level, and it is open for **6 hours**, the same window the backtest measured. Cool-Off never holds funds and adds no fee. **Buy at market anyway** sits right beside it.
 3. **Your FOMO record.** Paste a wallet. Cool-Off reads up to 200 of its swaps older than seven hours (parsed history from Helius, falling back to plain Solana RPC), prices each buy with CoinGecko pool candles, and counts the buys made right after a 15% pump, plus what waiting six hours would have saved or cost. Typical wallet: 8 to 20 seconds.
-4. **Share.** Every reading has a link (`/t/<mint>`) with its own server-rendered share card (`/og/<mint>.png`).
+4. **Share it as a Blink.** Every reading has a link (`/t/<mint>`) with its own server-rendered share card (`/og/<mint>.png`), and the same reading is a **Solana Action**: `/api/actions/cool?mint=<mint>` shows the verdict and sets the cooler limit ($10, $25 or any amount) from any Blink-aware wallet or app. `actions.json` maps `/t/*` to it, and the result page has a Blink button (opens on dial.to).
 
 ## The evidence
 
@@ -69,6 +69,8 @@ public/            index.html (the app, no build step), proof.html + proof.json,
 functions/gt/      cached CoinGecko proxy
 functions/swaps.js /swaps?address=: the wallet's buys from Helius parsed history (key stays server-side)
 functions/rpc.js   /rpc: same-origin Solana RPC, read-only methods only
+functions/api/actions/cool.js  the Solana Action: GET reading + card, POST unsigned Jupiter limit order (6h)
+functions/actions.json.js      Blink rules: /t/* -> the Action
 functions/t/       /t/<mint>: the app with per-token Open Graph tags
 functions/og/      /og/<mint>.png: share card, SVG rendered with resvg-wasm
 lib/               cg.js (upstream), card.js (verdict rules + card drawing), edge.js (cache, wasm, fonts)

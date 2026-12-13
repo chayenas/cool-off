@@ -499,12 +499,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
           <div class="word" id="word"></div>
           <p class="why" id="why"></p>
           <div class="stats" id="nums"></div>
-          <div class="share" id="share"><span class="lbl">Share</span><button class="tw" type="button" id="shCopy">Copy link</button><a class="tw" id="shX" href="https://x.com/intent/post" target="_blank" rel="noopener">Post on X <span aria-hidden="true">↗</span></a></div>
+          <div class="share" id="share"><span class="lbl">Share</span><button class="tw" type="button" id="shCopy">Copy link</button><a class="tw" id="shX" href="https://x.com/intent/post" target="_blank" rel="noopener">Post on X <span aria-hidden="true">↗</span></a><a class="tw" id="shB" href="#" target="_blank" rel="noopener" title="Set the cooler limit from any Blink-aware wallet or app">Blink <span aria-hidden="true">↗</span></a></div>
         </div>
         <aside class="order">
           <div><div class="lbl">Your move</div><h3 style="margin-top:10px" id="otitle">Set a cooler price</h3></div>
           <div class="price"><b id="wait">—</b><span id="waitd"></span></div>
-          <p>A Jupiter limit order you sign. It only buys if the price cools to this level, and expires in 7 days.</p>
+          <p>A Jupiter limit order you sign. It only buys if the price cools to this level, and expires in 6 hours, the window we tested.</p>
           <label class="amt">$<input id="usd" type="number" min="5" step="1" value="25"><span>USDC</span><span class="q"><button type="button" data-v="10">10</button><button type="button" data-v="50">50</button></span></label>
           <button class="primary" id="limit">Connect &amp; set limit</button>
           <button class="anyway" id="market" type="button">Buy at market anyway</button>
@@ -565,7 +565,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
           <figure class="xplate"><svg id="xfig6" viewBox="0 0 360 240" role="img" aria-label="Engraving of a small boat waiting in the trough behind a wave, on a dashed line marking a limit price 8% below now."></svg><figcaption>Fig. 6 · Where the order waits</figcaption></figure>
           <span class="lbl">Step three</span>
           <h3>Set a cooler price, or buy anyway</h3>
-          <p>When it is hot we suggest a price <b>8% below now</b>. One click builds a Jupiter limit order that you sign. It buys only if the price cools to that level, and it expires in 7 days. Still want it now? The market button sits right beside it.</p>
+          <p>When it is hot we suggest a price <b>8% below now</b>. One click builds a Jupiter limit order that you sign. It buys only if the price cools to that level, and it expires in 6 hours, the same window the backtest measured. Still want it now? The market button sits right beside it.</p>
         </div>
       </div>
       <div class="xalso">
@@ -626,7 +626,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
       <div class="xq">
         <details>
           <summary>Do you hold my funds?</summary>
-          <p>No. Cool-Off has no accounts, no deposits and no custody. The limit order is a Jupiter order that you sign in your own wallet. While it is open, your USDC sits in Jupiter's limit order program, not with us. You can cancel it on jup.ag whenever you like, and if it never fills it expires after 7 days.</p>
+          <p>No. Cool-Off has no accounts, no deposits and no custody. The limit order is a Jupiter order that you sign in your own wallet. While it is open, your USDC sits in Jupiter's limit order program, not with us. You can cancel it on jup.ag whenever you like, and if it never fills it expires after 6 hours.</p>
         </details>
         <details>
           <summary>What does it cost?</summary>
@@ -1001,6 +1001,7 @@ async function copyText(t){
 function setShare(){
   const i=shareInfo(), c=$('#shCopy'), x=$('#shX'); if(!c||!x) return;
   x.href=i.x; c.dataset.link=i.link; c.dataset.text=i.text;
+  const b=$('#shB'); if(b) b.href='https://dial.to/?action='+encodeURIComponent('solana-action:'+SHARE_ORIGIN+'/api/actions/cool?mint='+state.mint);
 }
 { const c=$('#shCopy'); let tm=0;
   if(c) c.onclick=async()=>{ if(!state) return; const i=shareInfo(), ok=await copyText(i.link);
@@ -1106,7 +1107,7 @@ $('#limit').onclick=async()=>{
     btn.disabled=true; $('#status').textContent='Building order with Jupiter…';
     const r=await fetch('https://lite-api.jup.ag/trigger/v1/createOrder',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({inputMint:USDC,outputMint:s.mint,maker:wallet,payer:wallet,
-        params:{makingAmount:String(Math.round(amt*1e6)),takingAmount:taking.toString(),expiredAt:String(Math.floor(Date.now()/1000)+7*86400)},computeUnitPrice:'auto'})}).then(r=>r.json());
+        params:{makingAmount:String(Math.round(amt*1e6)),takingAmount:taking.toString(),expiredAt:String(Math.floor(Date.now()/1000)+6*3600)},computeUnitPrice:'auto'})}).then(r=>r.json());
     if(!r.transaction) throw new Error(r.error||r.cause||JSON.stringify(r).slice(0,140));
     $('#status').textContent='Approve in your wallet…';
     const tx=solanaWeb3.VersionedTransaction.deserialize(Uint8Array.from(atob(r.transaction),c=>c.charCodeAt(0)));
@@ -1115,7 +1116,7 @@ $('#limit').onclick=async()=>{
     const ex=await fetch('https://lite-api.jup.ag/trigger/v1/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({signedTransaction:b64,requestId:r.requestId})}).then(r=>r.json());
     if(ex.status!=='Success') throw new Error(ex.error||JSON.stringify(ex).slice(0,140));
     $('#status').className='status ok';
-    $('#status').innerHTML=`✓ Limit set: $${amt} → ${esc(s.ta.symbol)} at ${usd(s.wait)}, expires in 7 days. <a target="_blank" href="https://solscan.io/tx/${encodeURIComponent(ex.signature)}">Solscan</a>`;
+    $('#status').innerHTML=`✓ Limit set: $${amt} → ${esc(s.ta.symbol)} at ${usd(s.wait)}, expires in 6 hours. <a target="_blank" href="https://solscan.io/tx/${encodeURIComponent(ex.signature)}">Solscan</a>`;
   }catch(e){ $('#status').textContent='⚠ '+e.message }
   finally{ btn.disabled=false }
 };
