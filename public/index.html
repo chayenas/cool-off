@@ -1090,18 +1090,18 @@ function drawChart(){
 
 /* ---------- wallet + Jupiter Trigger limit order (user signs) ---------- */
 const prov=()=>window.phantom?.solana||window.solflare||window.solana;
-async function connect(){
+async function connect(quiet){
   const p=prov(); if(!p){ $('#status').innerHTML='No Solana wallet found. Install <a href="https://phantom.app" target="_blank">Phantom</a>.'; return null }
   const r=await p.connect(); wallet=r.publicKey.toString();
   $('#wbtn').classList.add('on'); $('#wbtn span').textContent=wallet.slice(0,4)+'…'+wallet.slice(-4);
-  if(state) render(); record(wallet); return wallet;
+  if(state) render(); if(quiet!==true) record(wallet); return wallet;
 }
 $('#wbtn').onclick=connect;
 document.querySelectorAll('.amt .q button').forEach(b=>b.onclick=()=>$('#usd').value=b.dataset.v);
 $('#limit').onclick=async()=>{
   const s=state, btn=$('#limit'); if(!s) return; $('#status').className='status';
   try{
-    if(!wallet && !(await connect())) return;
+    if(!wallet && !(await connect(true))) return;
     const amt=Math.max(5,+$('#usd').value||25), dec=+s.ta.decimals;
     const taking=BigInt(Math.floor(amt/s.wait*10**Math.min(dec,9)))*10n**BigInt(Math.max(0,dec-9));
     btn.disabled=true; $('#status').textContent='Building order with Jupiter…';
@@ -1215,7 +1215,7 @@ async function record(addr){
     $('#rbuys').innerHTML=r.list.filter(b=>b.fwd6h!==null).slice(0,8).map(b=>`<div class="buy">${img(b.image)}<span><b>${esc(b.symbol)}</b> · ${new Date(b.ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span><span class="usd">$${b.usd.toFixed(b.usd<10?2:0)}</span><span class="tag ${b.fomo?'':'calm'}">${b.fomo?'after '+pctf(b.pump6h,0):'calm buy'}</span><span style="color:${b.fwd6h<0?'var(--green)':'var(--ochre)'}">6h ${pctf(b.fwd6h,0)}</span></div>`).join('');
   }catch(e){ $('#rline').textContent='Could not read this wallet.'; $('#rwhy').textContent=e.message }
 }
-$('#mineBtn').onclick=async()=>{ const v=$('#mint').value.trim(); const addr = wallet || (v.length>=32? v : await connect()); if(addr) record(addr) };
+$('#mineBtn').onclick=async()=>{ const v=$('#mint').value.trim(); const addr = wallet || (v.length>=32? v : await connect(true)); if(addr) record(addr) };
 
 $('#f').onsubmit=e=>{e.preventDefault();check($('#mint').value)};
 loadHot();
