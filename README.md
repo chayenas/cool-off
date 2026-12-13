@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/banner.png" alt="Cool-Off: don't buy the top." width="100%"></p>
+
 # Cool-Off
 
 **Don't buy the top.** Paste a Solana token. Cool-Off reads its pool on CoinGecko, measures the last six hours, and tells you whether to buy now or set a cooler price and wait.
@@ -24,7 +26,7 @@ Measured, not promised: 199 CoinGecko "Solana Meme" coins, 113 days of hourly po
 
 CIs are token-clustered bootstrap. It is a tilt, not a guarantee: 39% of the time the price was higher, and the worst miss ran +94%. Fresh launches (pools under 3 days old) were not tested and get a warning in the app.
 
-**On-chain check:** a $5 USDC limit order placed through the live UI on mainnet: [tx on Solscan](https://solscan.io/tx/5XPRARWpF2ubemJMacGZdSFnmEMxAFj33LEyn6mAzob8EuLvyPLabUXVSQ9DYLYMwjxQUYNe6omdLnaY5bUejiPC).
+**Tested on mainnet (13 Dec 2026):** a $5 USDC → PENGUIN limit order at −8%, placed end to end through the live UI (connect, build with Jupiter Trigger, sign, execute): [`5XPRAR…ejiPC` on Solscan](https://solscan.io/tx/5XPRARWpF2ubemJMacGZdSFnmEMxAFj33LEyn6mAzob8EuLvyPLabUXVSQ9DYLYMwjxQUYNe6omdLnaY5bUejiPC).
 
 ## CoinGecko data at work
 
