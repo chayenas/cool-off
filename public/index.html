@@ -1,0 +1,1624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cool-Off · don't buy the top</title>
+<meta name="description" content="Paste a Solana token. Cool-Off reads its pool on CoinGecko, measures the last six hours, and tells you whether to buy now or set a cooler price and wait.">
+<meta name="theme-color" content="#f1ede4">
+<link rel="canonical" href="https://cool-off.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cool-off">
+<meta property="og:url" content="https://cool-off.pages.dev/">
+<meta property="og:title" content="cool-off · Don't buy the top.">
+<meta property="og:description" content="Paste a Solana token. Cool-Off reads its pool on CoinGecko, measures the last six hours, and tells you whether to buy now or set a cooler price and wait.">
+<meta property="og:image" content="https://cool-off.pages.dev/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Engraving of a sea with one steep wave. A small boat waits in the trough in front of a half sun. Don't buy the top.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="cool-off · Don't buy the top.">
+<meta name="twitter:description" content="Paste a Solana token. Cool-Off reads its pool on CoinGecko, measures the last six hours, and tells you whether to buy now or set a cooler price and wait.">
+<meta name="twitter:image" content="https://cool-off.pages.dev/og.png">
+<meta name="twitter:image:alt" content="Engraving of a sea with one steep wave. A small boat waits in the trough in front of a half sun. Don't buy the top.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect width='30' height='30' rx='6' fill='%23f1ede4'/%3E%3Cg fill='none' stroke='%2316140f' stroke-width='2.1' stroke-linecap='round'%3E%3Cpath d='M2.5 18.4C6.5 17.6 9.5 19.2 13.5 18.4S22 17.4 27.5 18.5'/%3E%3Cpath d='M6 23C9 22.3 11.6 23.7 15 23S21 22.3 24 23.1' opacity='.7'/%3E%3C/g%3E%3Cpath d='M7.2 15.2A7.8 7.8 0 0 1 22.8 15.2' fill='none' stroke='%23b8361b' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M15 3V5.4M6.6 6.4L8.2 8M23.4 6.4L21.8 8' stroke='%23b8361b' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ART DIRECTION
+   light: warm unbleached paper under daylight, black etching ink, one vermilion for heat, one slate-blue ink for calm.
+   mood: an old maritime almanac plate: the wave you should not row into.
+   landmarks: the engraved wave (drawn from the token's real candles), the italic verdict word, the "fig." plate captions, the ledger.
+   life: the engraving redraws line by line when a token is read, the boat bobs in the trough, the ticker rolls.
+   hook: the crest of the wave IS the pump. */
+:root{
+  --paper:#f1ede4; --paper2:#ebe6db; --ink:#16140f; --ink2:#3a362e; --mute:#6f695e; --line:#d6cfc1; --line2:#c4bcab;
+  --verm:#b8361b; --ochre:#9a6a12; --blue:#2c4766; --green:#2f6648;
+  --heat:#2c4766;
+  /* names kept for the chart code */
+  --ember:#b8361b; --amber:#9a6a12; --mint:#2f6648; --ice:#2c4766; --text:#16140f;
+  --serif:'Newsreader',Georgia,serif; --ui:'Hanken Grotesk',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-synthesis:none;-webkit-font-smoothing:antialiased}
+body{background:var(--paper);color:var(--ink);font-family:var(--ui);min-height:100vh;overflow-x:hidden;overflow-wrap:anywhere}
+body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.32;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .32 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 40px}
+.lbl{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+
+/* top bar */
+.bar{display:flex;align-items:center;justify-content:space-between;height:76px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:var(--serif);font-weight:500;font-size:27px;letter-spacing:-.02em}
+.brand svg{width:30px;height:30px}
+.nav{display:flex;gap:30px;align-items:center}
+.nav a{font-size:15px;color:var(--ink2);text-decoration:none}
+.nav a:hover{text-decoration:underline;text-underline-offset:4px}
+.box{font-family:var(--ui);font-weight:500;font-size:15px;padding:9px 16px;background:var(--paper);border:1px solid var(--ink);outline:1px solid var(--ink);outline-offset:2px;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-flex;gap:9px;align-items:center;white-space:nowrap;transition:background .15s,color .15s}
+.box:hover{background:var(--ink);color:var(--paper)}
+.box.solid{background:var(--ink);color:var(--paper)}
+.box.solid:hover{background:var(--ink2)}
+.box.red{background:var(--verm);border-color:var(--verm);outline-color:var(--verm);color:#fff6ef}
+.box.red:hover{background:#9c2c14}
+.wbtn i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
+.wbtn.on i{background:var(--green)}
+
+/* hero */
+.hero{position:relative;padding:34px 0 0;height:clamp(660px,calc(100vh - 150px),880px)}
+.htext{position:relative;z-index:2;max-width:640px}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(54px,8.2vw,118px);line-height:.94;letter-spacing:-.035em;text-wrap:balance}
+h1 em{font-style:italic;font-weight:400;color:var(--verm)}
+.lead{font-size:19px;line-height:1.55;color:var(--ink2);max-width:500px;margin-top:24px;text-wrap:pretty}
+.search{margin-top:30px;display:flex;align-items:stretch;gap:0;max-width:600px;border:1px solid var(--ink);background:#f7f4ed}
+.search:focus-within{box-shadow:0 0 0 3px color-mix(in oklab,var(--heat) 22%,transparent)}
+.search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-family:var(--mono);font-size:15px;padding:17px 18px}
+.search input::placeholder{color:#9a9386}
+.go{font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.12em;text-transform:uppercase;border:0;border-left:1px solid var(--ink);background:var(--ink);color:var(--paper);padding:0 22px;cursor:pointer;white-space:nowrap}
+.go:hover{background:var(--verm)}
+.views{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.views .lbl{margin-right:6px}
+.tw{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line2);background:color-mix(in oklab,var(--paper) 70%,#fff);padding:9px 13px;cursor:pointer;color:var(--ink2)}
+.tw:hover{border-color:var(--ink);color:var(--ink)}
+.tw b{color:var(--verm);font-weight:600}
+
+/* the engraving */
+.plate{position:absolute;left:calc(50% - 50vw);width:100vw;bottom:0;height:74%;z-index:1;pointer-events:none}
+#etch{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig{position:absolute;z-index:3;background:var(--paper);padding:4px 8px 5px;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;color:var(--ink2);white-space:nowrap;opacity:0;transition:opacity .6s}
+.fig b{display:block;font-family:var(--serif);font-style:italic;font-weight:400;font-size:21px;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin-top:2px}
+.fig.top b{color:var(--heat)}
+
+/* ticker */
+.ticker{border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);overflow:hidden;position:relative;margin-top:0}
+.ticker::before,.ticker::after{content:"";position:absolute;top:0;bottom:0;width:90px;z-index:2;pointer-events:none}
+.ticker::before{left:0;background:linear-gradient(90deg,var(--paper),transparent)}
+.ticker::after{right:0;background:linear-gradient(-90deg,var(--paper),transparent)}
+.track{display:flex;width:max-content;animation:roll 70s linear infinite}
+.ticker:hover .track{animation-play-state:paused}
+@keyframes roll{to{transform:translateX(-50%)}}
+.tk{display:flex;align-items:center;gap:14px;padding:16px 34px 16px 0;margin-left:34px;background:none;border:0;cursor:pointer;white-space:nowrap;text-align:left}
+.tk img,.tk .ph{width:38px;height:38px;border-radius:50%;filter:grayscale(1) contrast(1.1);mix-blend-mode:multiply;flex:none;background:var(--line)}
+.tk:hover img{filter:none}
+.tk b{display:block;font-family:var(--serif);font-weight:500;font-size:22px;letter-spacing:-.01em;color:var(--ink)}
+.tk span{font-family:var(--mono);font-size:12.5px;color:var(--mute)}
+.tk .up{color:var(--verm)} .tk .dn{color:var(--green)}
+.ph{display:inline-block;border-radius:50%;background:var(--line)}
+
+/* result */
+.loading{display:none;align-items:center;gap:12px;font-family:var(--mono);font-size:13px;color:var(--mute);padding:28px 0}
+.spin{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line2);border-top-color:var(--ink);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+#result{display:none;padding:56px 0 20px;scroll-margin-top:10px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--ink);padding-bottom:10px;gap:16px;flex-wrap:wrap}
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:56px;padding-top:34px}
+.tok{display:flex;gap:12px;align-items:center;font-family:var(--mono);font-size:13px;color:var(--mute);flex-wrap:wrap}
+.tok img,.tok .ph{width:34px;height:34px;border-radius:50%;filter:grayscale(1);mix-blend-mode:multiply}
+.tok b{font-family:var(--serif);font-weight:500;color:var(--ink);font-size:24px;letter-spacing:-.01em}
+.word{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(72px,10.5vw,150px);line-height:.9;letter-spacing:-.045em;margin:22px 0 22px;color:var(--heat);transition:color .8s}
+.why{font-size:20px;line-height:1.55;color:var(--ink2);max-width:620px;text-wrap:pretty}
+.why b{color:var(--ink);font-weight:600}
+.why .warn{display:block;margin-top:14px;font-size:15px;color:var(--ochre);font-family:var(--mono);line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:34px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.stats div{padding:16px 16px 18px 0}
+.stats div+div{padding-left:16px;border-left:1px solid var(--line2)}
+.share{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px}
+.share .lbl{margin-right:6px}
+a.tw{text-decoration:none;display:inline-block}
+.share .tw.ok{border-color:var(--ink);color:var(--ink)}
+.stats b{display:block;font-family:var(--serif);font-weight:500;font-size:32px;letter-spacing:-.02em;margin-top:6px}
+
+.order{border:1px solid var(--ink);outline:1px solid var(--ink);outline-offset:4px;padding:28px;background:#f6f3ec;display:flex;flex-direction:column;gap:16px;align-self:start;margin:4px}
+.order h3{font-family:var(--serif);font-size:30px;font-weight:500;letter-spacing:-.02em;line-height:1.05}
+.order p{color:var(--mute);font-size:15px;line-height:1.5}
+.price{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 0;border-top:1px dashed var(--line2);border-bottom:1px dashed var(--line2)}
+.price b{font-family:var(--serif);font-weight:500;font-size:40px;letter-spacing:-.02em;color:var(--blue)}
+.price span{font-family:var(--mono);font-size:12.5px;color:var(--mute)}
+.amt{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);padding:0 10px 0 14px;background:var(--paper);font-family:var(--mono);color:var(--mute)}
+.amt:focus-within{border-color:var(--ink)}
+.amt input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-family:var(--mono);font-size:18px;padding:13px 0}
+.amt .q{display:flex;gap:6px}
+.amt .q button{border:1px solid var(--line2);background:none;padding:5px 9px;font-family:var(--mono);font-size:12px;color:var(--mute);cursor:pointer}
+.amt .q button:hover{color:var(--ink);border-color:var(--ink)}
+.primary{font-family:var(--mono);font-weight:500;font-size:13.5px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--ink);background:var(--ink);color:var(--paper);padding:17px;cursor:pointer;transition:background .15s}
+.primary:hover{background:var(--blue);border-color:var(--blue)} .primary:disabled{opacity:.55;cursor:wait}
+.anyway{background:none;border:0;color:var(--mute);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
+.status{font-family:var(--mono);font-size:12.5px;color:var(--mute);min-height:18px;line-height:1.5}
+.status a{color:var(--blue)} .status.ok{color:var(--green)}
+
+.chart{margin-top:64px}
+.chart h4{font-family:var(--serif);font-size:30px;font-weight:500;letter-spacing:-.02em}
+canvas#cv{width:100%;height:300px;display:block;margin-top:18px}
+.legend{display:flex;gap:22px;font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:10px;flex-wrap:wrap;letter-spacing:.04em}
+.legend i{display:inline-block;width:14px;height:2px;margin-right:7px;vertical-align:3px}
+.legend i.dot{width:8px;height:8px;border-radius:50%;vertical-align:0}
+.foot{margin-top:22px;font-size:13px;color:var(--mute);line-height:1.65;max-width:880px}
+.foot a{color:var(--ink)}
+
+.record{display:none;margin:40px 0 50px;scroll-margin-top:10px}
+.rhead{display:grid;grid-template-columns:1fr auto;gap:30px;padding:28px 0 22px}
+.rline{font-family:var(--serif);font-weight:500;font-size:clamp(32px,4.2vw,54px);letter-spacing:-.03em;line-height:1.02;text-wrap:balance}
+.rline .h{color:var(--verm);font-style:italic} .rline .c{color:var(--green);font-style:italic}
+.rwhy{margin-top:12px;color:var(--ink2);font-size:17px;line-height:1.55;max-width:680px}
+.taxbox{align-self:end;text-align:right}
+.taxbox b{display:block;font-family:var(--serif);font-weight:500;font-size:clamp(40px,5vw,64px);letter-spacing:-.03em;margin-top:4px}
+.buys{border-top:1px solid var(--ink)}
+.buy{display:grid;grid-template-columns:30px 1.4fr .8fr 1fr .8fr;gap:16px;align-items:center;font-family:var(--mono);font-size:13px;padding:13px 0;border-bottom:1px solid var(--line)}
+.buy img,.buy .ph{width:26px;height:26px;border-radius:50%;filter:grayscale(1);mix-blend-mode:multiply}
+.buy b{font-family:var(--serif);font-size:18px;font-weight:500}
+.tag{justify-self:start;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--verm);color:var(--verm)}
+.tag.calm{border-color:var(--line2);color:var(--mute)}
+
+footer{border-top:1px solid var(--line2);margin-top:30px}
+/* footer: the calm after. a quiet engraved sea, the boat drifting, the sun going down */
+footer{border-top:0;margin-top:30px;position:relative}
+.fsea{display:block;width:100%;height:220px}
+footer .wrap{border-top:1px solid var(--line2)}
+@media (max-width:640px){.fsea{height:150px}}
+
+footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22px;padding-bottom:30px;flex-wrap:wrap}
+
+/* explainer: what it is, how it works, the evidence, questions. sits after the reading so a result still lands under the hero */
+.xhow{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line2);padding:9px 6px;margin-left:6px}
+.xhow:hover{color:var(--verm);text-decoration-color:var(--verm)}
+.explain{padding:84px 0 0;scroll-margin-top:10px}
+.xs{padding-bottom:104px}
+.xh2{font-family:var(--serif);font-weight:500;font-size:clamp(40px,5.2vw,72px);line-height:.98;letter-spacing:-.03em;text-wrap:balance;margin-top:34px}
+.xh2 em{font-style:italic;font-weight:400;color:var(--verm)}
+.xp{font-size:19px;line-height:1.6;color:var(--ink2);max-width:540px;margin-top:20px;text-wrap:pretty}
+.xp b{color:var(--ink);font-weight:600}
+.xplate{margin:5px;border:1px solid var(--ink);outline:1px solid var(--ink);outline-offset:4px;background:#f6f3ec}
+.xplate svg{display:block;width:100%;height:auto}
+.xplate figcaption{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);padding:10px 14px 11px;border-top:1px solid var(--line2);line-height:1.6}
+.xplate figcaption i{font-family:var(--serif);font-style:italic;font-size:16px;letter-spacing:0;text-transform:none;color:var(--ink);margin:0 3px 0 10px}
+.xplate figcaption i.v{color:var(--verm)}
+
+.xprob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:64px;align-items:center}
+
+.xsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:44px;margin-top:44px}
+.xstep h3{font-family:var(--serif);font-weight:500;font-size:31px;letter-spacing:-.02em;line-height:1.08;margin-top:8px}
+.xstep .lbl{display:block;margin-top:24px}
+.xstep p{font-size:16.5px;line-height:1.6;color:var(--ink2);margin-top:12px;text-wrap:pretty}
+.xstep p b{color:var(--ink);font-weight:600}
+.xalso{display:flex;gap:26px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:52px;padding:22px 0;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.xalso p{font-size:17px;line-height:1.55;color:var(--ink2);max-width:780px;flex:1 1 420px}
+.xalso p b{font-family:var(--serif);font-weight:500;font-size:22px;letter-spacing:-.01em;color:var(--ink);margin-right:6px}
+
+.xnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:44px;border-top:1px solid var(--ink);border-bottom:1px solid var(--line2)}
+.xnums div{padding:26px 26px 28px 0}
+.xnums div+div{padding-left:26px;border-left:1px solid var(--line2)}
+.xnums b{display:block;font-family:var(--serif);font-weight:500;font-size:clamp(68px,9vw,128px);line-height:.92;letter-spacing:-.045em;margin-bottom:16px}
+.xnums b.v{color:var(--verm);font-style:italic;font-weight:400}
+.xnums span{display:block;font-size:17px;line-height:1.5;color:var(--ink2);max-width:310px}
+.xnums small{display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--mute);margin-top:8px;line-height:1.6}
+.xev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:64px;align-items:start;margin-top:48px}
+.xev .xp:first-child{margin-top:0}
+.xlink{display:inline-block;margin-top:26px}
+.xbars{padding:24px 22px 8px}
+.xbar{margin-bottom:20px}
+.xbar .t{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.xbar .t b{font-family:var(--serif);font-weight:500;font-size:26px;letter-spacing:-.02em;text-transform:none;color:var(--ink)}
+.xbar.hot .t b{color:var(--verm)}
+.xtrack{position:relative;height:30px;margin-top:8px;border:1px solid var(--ink);border-left-width:2px;background:#f6f3ec}
+.xfill{position:absolute;left:0;top:0;bottom:0;border-right:1.5px solid var(--ink);background:repeating-linear-gradient(90deg,rgba(22,20,15,.6) 0 1px,transparent 1px 4px)}
+.xbar.hot .xfill{border-right-color:var(--verm);background:repeating-linear-gradient(90deg,var(--verm) 0 1.2px,transparent 1.2px 4px)}
+.xci{position:absolute;top:50%;height:12px;margin-top:-6px;border-left:1.5px solid var(--ink);border-right:1.5px solid var(--ink);background:linear-gradient(var(--ink),var(--ink)) center/100% 1.5px no-repeat #f6f3ec}
+.xhalf{position:absolute;left:50%;top:-5px;bottom:-5px;border-left:1px dashed var(--ink2)}
+.xaxis{position:relative;height:18px;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--mute);margin-top:-8px}
+.xaxis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.xaxis span:first-child{transform:none}.xaxis span:last-child{transform:translateX(-100%)}
+.xweeks{border-top:1px solid var(--line2);padding:16px 22px 16px}
+.xweeks .lbl{display:block;line-height:1.6}
+.xcols{position:relative;display:flex;gap:14px;align-items:flex-end;height:128px;margin-top:8px;border-bottom:1px solid var(--ink)}
+
+.xcols div{flex:1 1 0;position:relative;border:1px solid var(--ink);border-bottom:0;background:repeating-linear-gradient(0deg,rgba(22,20,15,.55) 0 1px,transparent 1px 4px)}
+.xcols div b{position:absolute;left:0;right:0;top:-19px;text-align:center;font-family:var(--mono);font-weight:500;font-size:11.5px;color:var(--ink)}
+.xcols u{position:absolute;left:0;right:0;border-top:1px dashed var(--verm);text-decoration:none;z-index:1}
+.xkey{display:flex;gap:6px 20px;flex-wrap:wrap;margin-top:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--mute);line-height:1.6}
+.xkey i{display:inline-block;width:22px;border-top:1px dashed var(--verm);vertical-align:3px;margin-right:7px}
+.xwk{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--mute);text-align:center}
+
+.xfaq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:64px;align-items:start}
+.xfaq .xh2{margin-top:34px}
+.xq{margin-top:34px;border-top:1px solid var(--ink)}
+.xq details{border-bottom:1px solid var(--line2)}
+.xq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:20px;font-family:var(--serif);font-weight:500;font-size:25px;letter-spacing:-.015em;line-height:1.2;padding:20px 0}
+.xq summary::-webkit-details-marker{display:none}
+.xq summary::after{content:"+";font-family:var(--mono);font-weight:400;font-size:20px;color:var(--verm);flex:none;transition:transform .2s}
+.xq details[open] summary::after{transform:rotate(45deg)}
+.xq summary:hover{color:var(--verm)}
+.xq summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.xq p{font-size:17px;line-height:1.65;color:var(--ink2);max-width:640px;padding:0 40px 22px 0;text-wrap:pretty}
+.xq p b{color:var(--ink);font-weight:600}
+.xq p a{color:var(--ink)}
+
+.xcta{border-top:1px solid var(--ink);padding:64px 0 84px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:end}
+.xcta .xh2{margin-top:0;max-width:820px}
+.xcta .xp{margin-top:18px}
+.xbtns{display:flex;flex-direction:column;gap:18px;align-items:flex-start;padding:6px}
+.xbtns .box{font-size:16px;padding:14px 22px}
+.xbtns .anyway{font-size:15px}
+
+@media (max-width:980px){
+  .xprob,.xev,.xfaq{grid-template-columns:minmax(0,1fr);gap:40px}
+  .xsteps{grid-template-columns:minmax(0,1fr);gap:48px;max-width:560px}
+  .xcta{grid-template-columns:minmax(0,1fr);align-items:start}
+  .xfaq .xq{margin-top:0}
+}
+@media (max-width:640px){
+  .explain{padding-top:60px}
+  .xs{padding-bottom:72px}
+  .xh2{font-size:40px;margin-top:26px}
+  .xp{font-size:17px}
+  .xhow{margin-left:0;padding-left:2px}
+  .xnums{grid-template-columns:minmax(0,1fr)}
+  .xnums div{padding:22px 0 24px}
+  .xnums div+div{padding-left:0;border-left:0;border-top:1px solid var(--line2)}
+  .xnums b{font-size:84px}
+  .xnums span{max-width:none}
+  .xbars{padding:20px 16px 6px}.xweeks{padding:14px 16px}
+  .xcols,.xwk{gap:9px}
+  .xq summary{font-size:21px;padding:17px 0}
+  .xq p{padding-right:0;font-size:16.5px}
+  .xcta{padding:48px 0 60px}
+  .xstep h3{font-size:28px}
+}
+
+@media (max-width:980px){
+  .verdict{grid-template-columns:minmax(0,1fr);gap:36px}
+  .hero{height:auto}
+  .plate{position:relative;left:auto;width:auto;margin:20px -40px 0;height:420px}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  .bar{height:64px}.brand{font-size:23px}
+  .nav{gap:14px}.nav a.hide{display:none}
+  .box{font-size:13.5px;padding:8px 12px}
+  .hero{padding-top:22px}
+  h1{font-size:60px}
+  .lead{font-size:17px;margin-top:18px}
+  .search{flex-wrap:wrap}.search input{flex-basis:100%;padding:15px 14px}.go{flex:1;border-left:0;border-top:1px solid var(--ink);padding:15px}
+  .plate{height:330px;margin:10px -18px 0}
+  .fig b{font-size:17px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats div:nth-child(3){border-left:0;padding-left:0}
+  .stats div:nth-child(n+3){border-top:1px solid var(--line2)}
+  .order{padding:22px}
+  .rhead{grid-template-columns:1fr}.taxbox{text-align:left}
+  .buy{grid-template-columns:26px 1fr auto auto}.buy .usd{display:none}
+  .why{font-size:18px}
+  .tk{margin-left:22px;padding-right:22px}
+}
+
+/* ---------- motion: the burin draws it as you arrive ----------
+   hover: ink floods in from the left, hairlines draw, chips lift off the plate. plain css, no script needed.
+   reveals: every hidden state sits under html.m-js, a class the motion script sets as its very last step,
+   and only when the reader has not asked for reduced motion. no script, no class, everything is simply there. */
+.box:active,.go:active,.primary:active{transform:translateY(1px)}
+.m-ans{overflow:hidden}
+@media (hover:hover){
+  .box{background-image:linear-gradient(var(--ink),var(--ink));background-repeat:no-repeat;background-size:0% 100%;transition:background-size .34s cubic-bezier(.2,.7,.2,1),color .3s .04s,outline-offset .22s}
+  .box:hover{background:linear-gradient(var(--ink),var(--ink)) 0 0/100% 100% no-repeat var(--paper);outline-offset:3.5px}
+  .box.solid{background:linear-gradient(var(--ink2),var(--ink2)) 0 0/0% 100% no-repeat var(--ink)}
+  .box.solid:hover{background:linear-gradient(var(--ink2),var(--ink2)) 0 0/100% 100% no-repeat var(--ink)}
+  .box.red{background:linear-gradient(#9c2c14,#9c2c14) 0 0/0% 100% no-repeat var(--verm)}
+  .box.red:hover{background:linear-gradient(#9c2c14,#9c2c14) 0 0/100% 100% no-repeat var(--verm)}
+  .box span[aria-hidden],.xhow span{display:inline-block;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+  .xlink:hover span{transform:translateX(4px)}
+  #xtop:hover span{transform:translateY(-3px)}
+  .xhow:hover span{transform:translateY(3px)}
+  .go{background:linear-gradient(var(--verm),var(--verm)) 0 0/0% 100% no-repeat var(--ink);transition:background-size .34s cubic-bezier(.2,.7,.2,1)}
+  .go:hover{background:linear-gradient(var(--verm),var(--verm)) 0 0/100% 100% no-repeat var(--ink)}
+  .primary{background:linear-gradient(var(--blue),var(--blue)) 0 0/0% 100% no-repeat var(--ink);transition:background-size .34s cubic-bezier(.2,.7,.2,1),border-color .25s}
+  .primary:hover{background:linear-gradient(var(--blue),var(--blue)) 0 0/100% 100% no-repeat var(--ink)}
+  .tw,.amt .q button{transition:transform .18s,box-shadow .18s,border-color .18s,color .18s}
+  .tw:hover,.amt .q button:hover{transform:translate(-1px,-1px);box-shadow:2px 2px 0 var(--ink)}
+  .tw:active,.amt .q button:active{transform:none;box-shadow:0 0 0 var(--ink)}
+  .nav a{background:linear-gradient(currentColor,currentColor) 0 100%/0% 1px no-repeat;padding-bottom:3px;transition:background-size .3s cubic-bezier(.2,.7,.2,1),color .2s}
+  .nav a:hover{text-decoration:none;background-size:100% 1px;color:var(--ink)}
+  .brand svg>path{transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+  .brand:hover svg>path{transform:translateY(-1.6px)}
+  .tk img{transition:transform .3s,filter .3s}
+  .tk:hover img{transform:scale(1.08)}
+  .xq details:not([open]) summary:hover::after{transform:rotate(90deg)}
+}
+.xq details.m-closing summary::after{transform:none}
+
+/* the sounding line: how deep into the page you are. built by the script, so it does not exist without it */
+.m-line{position:fixed;z-index:40;pointer-events:none;left:0;right:0;top:0;height:2px;opacity:0;transition:opacity .5s}
+.m-line.on{opacity:1}
+.m-line i{position:absolute;inset:0;background:var(--ink);transform-origin:0 0;transform:scaleX(0)}
+.m-line b{position:absolute;left:0;top:0;width:10px;height:2px;background:var(--verm)}
+.m-line s{display:none}
+.m-line.v{left:auto;right:27px;top:27vh;height:46vh;width:1px;background:var(--line2)}
+.m-line.v i{transform:scaleY(0)}
+.m-line.v b{left:-4px;top:-4.5px;width:9px;height:9px}
+.m-line.v s{display:block;position:absolute;right:0;width:8px;height:1px;background:var(--ink2);opacity:.7}
+
+@media screen and (prefers-reduced-motion:no-preference){
+  /* copy: ink fades up, a small rise. transitions live on the arrived state only, so arming the page never animates a hide */
+  .m-js .m-r{opacity:0;transform:translate3d(0,18px,0)}
+  .m-js .m-r.in{opacity:1;transform:none;transition:opacity .8s cubic-bezier(.2,.6,.2,1) var(--d,0ms),transform .9s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
+  .m-js .xh2.m-r em{opacity:0}
+  .m-js .xh2.m-r.in em{opacity:1;transition:opacity .9s ease calc(var(--d,0ms) + 380ms)}
+  /* kickers: the hairline is ruled across, then the labels take ink */
+  .m-js .m-rule{position:relative;border-bottom-color:transparent}
+  .m-js .m-rule::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:0 50%}
+  .m-js .m-rule.in::after{transform:none;transition:transform 1.1s cubic-bezier(.3,.7,.1,1) var(--d,0ms)}
+  .m-js .m-rule>*{opacity:0}
+  .m-js .m-rule.in>*{opacity:1;transition:opacity .7s ease calc(var(--d,0ms) + 220ms)}
+  .m-js .m-rt{position:relative;border-top-color:transparent}
+  .m-js .m-rt::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:0 50%}
+  .m-js .m-rt.in::before{transform:none;transition:transform 1.2s cubic-bezier(.3,.7,.1,1) var(--d,0ms)}
+
+  /* plates: frame, then the burin. s = one stroke drawn along its length, h = many short strokes drawn at once,
+     f = fades in, p = a dot pressed in, t = lettering */
+  .m-js .m-fr{opacity:0;transform:translate3d(0,14px,0)}
+  .m-js .m-fr.in{opacity:1;transform:none;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+  .m-js .m-fr figcaption,.m-js .m-fr .xweeks>.lbl{opacity:0}
+  .m-js .m-fr.in figcaption,.m-js .m-fr.in .xweeks>.lbl{opacity:1;transition:opacity .8s ease var(--dc,900ms)}
+  .m-js .m-pl:not(.done) .s{stroke-dasharray:1 2;stroke-dashoffset:1}
+  .m-js .m-pl:not(.done) .h{stroke-dasharray:var(--l) var(--g);stroke-dashoffset:var(--l)}
+  .m-js .m-pl.in:not(.done) .s{stroke-dashoffset:0;transition:stroke-dashoffset var(--t,850ms) cubic-bezier(.45,.05,.25,1) var(--d,0ms)}
+  .m-js .m-pl.in:not(.done) .s.lin{transition-timing-function:linear}
+  .m-js .m-pl.in:not(.done) .h{stroke-dashoffset:0;transition:stroke-dashoffset var(--t,700ms) ease-out var(--d,0ms)}
+  .m-js .m-pl:not(.done) .f{opacity:0}
+  .m-js .m-pl.in:not(.done) .f{opacity:var(--o,1);transition:opacity .7s ease var(--d,0ms)}
+  .m-js .m-pl:not(.done) .p{transform:scale(0);transform-box:fill-box;transform-origin:50% 50%}
+  .m-js .m-pl.in:not(.done) .p{transform:none;transition:transform .5s cubic-bezier(.3,1.6,.5,1) var(--d,0ms)}
+  .m-js .m-pl:not(.done) .t{opacity:0;transform:translateY(5px)}
+  .m-js .m-pl.in:not(.done) .t{opacity:1;transform:none;transition:opacity .6s ease var(--d,0ms),transform .6s ease var(--d,0ms)}
+  /* fig. 4: the coin falls through the waterline, rings spread, then the plate settles back to the diagram */
+  .m-js .m-pl .rip{transform-box:fill-box;transform-origin:50% 50%}
+  .m-js .m-pl:not(.play) .rip{opacity:0;transform:scale(.12)}
+  .m-js .m-pl.play .rip{opacity:var(--o,1);transition:opacity .5s ease var(--d,0ms),transform 1s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
+  .m-js .m-pl.play .m-coin{animation:m-plunge 2.7s linear both}
+  .m-js .m-pl .m-splash{opacity:0;transform-box:fill-box;transform-origin:50% 100%}
+  .m-js .m-pl.play .m-splash{animation:m-splash .7s ease-out .5s both}
+  /* fig. 6: the boat rides the limit line while the plate is on screen */
+  .m-js .m-boat{transform-box:fill-box;transform-origin:50% 92%}
+  .m-js .live .m-pl.done .m-boat{animation:m-bob 4.2s ease-in-out infinite}
+  /* fig. 7 and 8: bars leave the axis, the hatching stays put while the edge travels */
+  .m-js .m-bars .xtrack{clip-path:inset(-6px 0 -6px 0)}
+  .m-js .m-bars .xfill{overflow:hidden;background:none;transform:translate3d(-100%,0,0)}
+  .m-js .m-bars .xfill::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(22,20,15,.6) 0 1px,transparent 1px 4px);transform:translate3d(100%,0,0)}
+  .m-js .m-bars .xbar.hot .xfill::before{background:repeating-linear-gradient(90deg,var(--verm) 0 1.2px,transparent 1.2px 4px)}
+  .m-js .m-bars.in .xfill,.m-js .m-bars.in .xfill::before{transform:none;transition:transform 1.4s cubic-bezier(.2,.7,.15,1) var(--d,0ms)}
+  .m-js .m-bars .xbar:nth-child(2){--d:280ms}
+  .m-js .m-bars .xci{opacity:0;transform:scaleX(0)}
+  .m-js .m-bars.in .xci{opacity:1;transform:none;transition:opacity .3s ease calc(var(--d,0ms) + 1150ms),transform .6s cubic-bezier(.3,1.4,.5,1) calc(var(--d,0ms) + 1150ms)}
+  .m-js .m-bars .xhalf{transform:scaleY(0);transform-origin:50% 0}
+  .m-js .m-bars.in .xhalf{transform:none;transition:transform .7s ease 500ms}
+  .m-js .m-bars .xbar .t,.m-js .m-bars .xaxis{opacity:0}
+  .m-js .m-bars.in .xbar .t{opacity:1;transition:opacity .7s ease var(--d,0ms)}
+  .m-js .m-bars.in .xaxis{opacity:1;transition:opacity .7s ease 900ms}
+  .m-js .m-wk .xcols{overflow:hidden}
+  .m-js .m-wk .xcols div{transform:translate3d(0,calc(100% + 24px),0)}
+  .m-js .m-wk.in .xcols div{transform:none;transition:transform 1s cubic-bezier(.2,.7,.15,1) var(--d,0ms)}
+  .m-js .m-wk .xcols div:nth-child(3){--d:110ms}.m-js .m-wk .xcols div:nth-child(4){--d:220ms}.m-js .m-wk .xcols div:nth-child(5){--d:330ms}.m-js .m-wk .xcols div:nth-child(6){--d:440ms}
+  .m-js .m-wk .xcols u{transform:scaleX(0);transform-origin:0 50%}
+  .m-js .m-wk.in .xcols u{transform:none;transition:transform .9s ease 1100ms}
+  .m-js .m-wk .xwk,.m-js .m-wk .xkey{opacity:0}
+  .m-js .m-wk.in .xwk{opacity:1;transition:opacity .7s ease 700ms}
+  .m-js .m-wk.in .xkey{opacity:1;transition:opacity .7s ease 1300ms}
+
+  /* scroll-linked layers. the hero is clipped at its foot so the sea can lag behind the page without spilling over the ticker */
+  .m-js .hero{clip-path:inset(-200px -100vw 0 -100vw)}
+  .m-js .plate{will-change:transform}
+  .m-js .xplate.live{will-change:translate}
+
+  /* the reading arrives: nothing here touches render(), the script only sets m-wait / m-go on #result */
+  .m-js #result>.sechead{position:relative;border-bottom-color:transparent}
+  .m-js #result>.sechead::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--ink);transform-origin:0 50%}
+  .m-js #result.m-wait>.sechead::after{transform:scaleX(0)}
+  .m-js #result.m-wait .m-a,.m-js #result.m-wait #nums>div{opacity:0}
+  .m-js #result.m-go>.sechead::after{animation:m-rule 1.1s cubic-bezier(.3,.7,.1,1) both}
+  .m-js #result.m-go .m-a{animation:m-rise .8s cubic-bezier(.2,.7,.2,1) var(--d,0ms) both}
+  .m-js #result.m-go #word.m-a{transform-origin:0 100%;animation:m-word 1s cubic-bezier(.2,.7,.2,1) var(--d,0ms) both}
+  .m-js #result.m-go #nums>div{animation:m-rise .6s cubic-bezier(.2,.7,.2,1) 700ms both}
+  .m-js #result.m-go #nums>div:nth-child(2){animation-delay:790ms}.m-js #result.m-go #nums>div:nth-child(3){animation-delay:880ms}.m-js #result.m-go #nums>div:nth-child(4){animation-delay:970ms}
+  /* things that appear by display or by innerHTML start their own animation, no script involved */
+  .m-js .loading{animation:m-fade .35s ease backwards}
+  .m-js .record{animation:m-rise .8s cubic-bezier(.2,.7,.2,1) backwards}
+  .m-js .buy{animation:m-rise .5s cubic-bezier(.2,.7,.2,1) backwards}
+  .m-js .buy:nth-child(2){animation-delay:60ms}.m-js .buy:nth-child(3){animation-delay:120ms}.m-js .buy:nth-child(4){animation-delay:180ms}.m-js .buy:nth-child(5){animation-delay:240ms}.m-js .buy:nth-child(6){animation-delay:300ms}.m-js .buy:nth-child(7){animation-delay:360ms}.m-js .buy:nth-child(8){animation-delay:420ms}
+  .m-js #tryhot .tw{animation:m-rise .5s cubic-bezier(.2,.7,.2,1) backwards}
+  .m-js #tryhot .tw:nth-of-type(2){animation-delay:70ms}.m-js #tryhot .tw:nth-of-type(3){animation-delay:140ms}
+  .m-js .tk{animation:m-fade .9s ease backwards}
+
+  @keyframes m-rise{from{opacity:0;transform:translate3d(0,18px,0)}to{opacity:1;transform:none}}
+  @keyframes m-fade{from{opacity:0}to{opacity:1}}
+  @keyframes m-rule{from{transform:scaleX(0)}to{transform:none}}
+  @keyframes m-word{from{opacity:0;transform:translate3d(0,.16em,0) scale(.965)}to{opacity:1;transform:none}}
+  @keyframes m-plunge{0%{transform:translateY(0);opacity:1;animation-timing-function:cubic-bezier(.5,0,.95,.5)}21%{transform:translateY(var(--dy,180px));opacity:1}22%{transform:translateY(var(--dy,180px));opacity:0}60%{transform:translateY(0);opacity:0;animation-timing-function:ease}100%{transform:translateY(0);opacity:1}}
+  @keyframes m-splash{0%{opacity:0;transform:translateY(3px) scale(.5)}35%{opacity:.9}100%{opacity:0;transform:translateY(-7px) scale(1.15)}}
+  @keyframes m-bob{0%,100%{transform:translateY(0) rotate(0deg)}25%{transform:translateY(-1.8px) rotate(1.5deg)}50%{transform:translateY(0) rotate(0deg)}75%{transform:translateY(1.1px) rotate(-1.3deg)}}
+}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap bar">
+  <a class="brand" href="/"><svg viewBox="0 0 30 30" aria-hidden="true"><g fill="none" stroke="#16140f" stroke-width="1.3" stroke-linecap="round"><path d="M2 17.4C6 16.6 9 18.2 13 17.4S22 16.4 28 17.5"/><path d="M4.6 21C8 20.3 10.6 21.7 14 21S21.5 20.2 25.6 21.1" opacity=".75"/><path d="M7.6 24.5C10 24 12.2 25 15 24.5S20.4 24 22.8 24.6" opacity=".55"/><path d="M11 27.9C12.6 27.6 14 28.2 15.6 27.9S18.2 27.6 19.4 27.9" opacity=".4"/></g><path d="M7.4 14.4A7.6 7.6 0 0 1 22.6 14.4" fill="none" stroke="#b8361b" stroke-width="1.5" stroke-linecap="round"/><path d="M15 2.2V4M6.4 5.6L7.7 6.9M23.6 5.6L22.3 6.9" stroke="#b8361b" stroke-width="1" stroke-linecap="round"/></svg>cool-off</a>
+  <nav class="nav"><a class="hide" href="#how" onclick="document.querySelector('.plate').scrollIntoView({behavior:'smooth'});return false">The wave</a><a class="hide" href="#how-it-works" data-xgo="how-it-works">How it works</a><a href="/proof.html">Proof</a><button class="box wbtn" id="wbtn"><i></i><span>Connect wallet</span></button></nav>
+</div>
+
+<main>
+  <section class="hero wrap">
+    <div class="htext">
+      <h1>Don't buy<br><em>the top.</em></h1>
+      <p class="lead">Paste a Solana token. We read its pool on CoinGecko, measure the last six hours, and tell you whether to buy now or set a cooler price and wait.</p>
+      <form class="search" id="f">
+        <input id="mint" placeholder="Token mint address" autocomplete="off" spellcheck="false">
+        <button class="go" type="submit">Read the wave</button>
+      </form>
+      <div class="views" id="tryhot"><span class="lbl">Reading the heat on Solana…</span></div>
+      <div class="views"><span class="lbl">Or</span><button class="tw" id="mineBtn" type="button">Check my FOMO record</button><a class="xhow" href="#how-it-works" data-xgo="how-it-works">How it works <span aria-hidden="true">↓</span></a></div>
+    </div>
+    <div class="plate" id="how">
+      <canvas id="etch"></canvas>
+      <div class="fig top" id="figTop"><span id="pctk">FIG. 1 · THE PUMP, 6H</span><b id="pct">the crest</b></div>
+      <div class="fig wait" id="figWait"><span>FIG. 2 · WHERE PATIENCE WAITS</span><b id="figWaitB">−8%, six hours on</b></div>
+    </div>
+  </section>
+
+  <div class="ticker"><div class="track" id="hot"><span class="lbl" style="padding:22px 34px">Reading the heat on Solana…</span></div></div>
+
+  <div class="wrap">
+    <div class="loading" id="loading"><span class="spin"></span><span id="loadtxt">Reading pool candles from CoinGecko…</span></div>
+
+    <section id="result">
+      <div class="sechead"><span class="lbl">The reading</span><span class="lbl" id="readtime"></span></div>
+      <div class="verdict">
+        <div>
+          <div class="tok" id="tok"></div>
+          <div class="word" id="word"></div>
+          <p class="why" id="why"></p>
+          <div class="stats" id="nums"></div>
+          <div class="share" id="share"><span class="lbl">Share</span><button class="tw" type="button" id="shCopy">Copy link</button><a class="tw" id="shX" href="https://x.com/intent/post" target="_blank" rel="noopener">Post on X <span aria-hidden="true">↗</span></a></div>
+        </div>
+        <aside class="order">
+          <div><div class="lbl">Your move</div><h3 style="margin-top:10px" id="otitle">Set a cooler price</h3></div>
+          <div class="price"><b id="wait">—</b><span id="waitd"></span></div>
+          <p>A Jupiter limit order you sign. It only buys if the price cools to this level, and expires in 7 days.</p>
+          <label class="amt">$<input id="usd" type="number" min="5" step="1" value="25"><span>USDC</span><span class="q"><button type="button" data-v="10">10</button><button type="button" data-v="50">50</button></span></label>
+          <button class="primary" id="limit">Connect &amp; set limit</button>
+          <button class="anyway" id="market" type="button">Buy at market anyway</button>
+          <div class="status" id="status"></div>
+        </aside>
+      </div>
+
+      <div class="chart">
+        <div class="sechead"><h4>Every time it pumped 15% in six hours</h4><span class="lbl" id="chartnote"></span></div>
+        <canvas id="cv"></canvas>
+        <div class="legend"><span><i class="dot" style="background:var(--verm)"></i>pump moment</span><span><i style="background:var(--green)"></i>cheaper 6h later</span><span><i style="background:var(--ochre)"></i>pricier 6h later</span><span><i style="background:var(--blue)"></i>your wait price</span></div>
+      </div>
+      <p class="foot" id="foot"></p>
+    </section>
+
+    <section class="record" id="record">
+      <div class="sechead"><span class="lbl" id="rk">Your FOMO record</span></div>
+      <div class="rhead">
+        <div><div class="rline" id="rline"></div><p class="rwhy" id="rwhy"></p></div>
+        <div class="taxbox" id="taxbox"></div>
+      </div>
+      <div class="buys" id="rbuys"></div>
+    </section>
+  </div>
+
+  <section class="explain wrap" id="how-it-works" aria-label="How Cool-Off works">
+
+    <div class="xs xprob">
+      <div>
+        <div class="sechead"><span class="lbl">The problem</span><span class="lbl">Fig. 3</span></div>
+        <h2 class="xh2">You buy the crest. <em>Then it breaks.</em></h2>
+        <p class="xp">A coin is up 40% since lunch. The chart is all green, the timeline is loud, and waiting feels like losing. So you buy. That is usually the most expensive minute of the day.</p>
+        <p class="xp">Cool-Off puts one question between you and the buy button: <b>is this the top of a wave?</b> If it is, it hands you a cheaper way in.</p>
+      </div>
+      <figure class="xplate">
+        <svg id="xfig3" viewBox="0 0 560 320" role="img" aria-label="Engraving of a wave. Point a, at the crest, is where FOMO buys. Point b, lower on the far side, is the price six hours later."></svg>
+        <figcaption>Fig. 3 · The usual entry <i class="v">a</i>where FOMO buys <i>b</i>six hours later</figcaption>
+      </figure>
+    </div>
+
+    <div class="xs">
+      <div class="sechead"><span class="lbl">How it works</span><span class="lbl">Fig. 4 to 6</span></div>
+      <h2 class="xh2">Three steps. <em>No account.</em></h2>
+      <div class="xsteps">
+        <div class="xstep">
+          <figure class="xplate"><svg id="xfig4" viewBox="0 0 360 240" role="img" aria-label="Engraving of a coin dropping into a calm sea."></svg><figcaption>Fig. 4 · A token goes in</figcaption></figure>
+          <span class="lbl">Step one</span>
+          <h3>Paste a token</h3>
+          <p>Drop in any Solana mint address, or tap a coin on the trending strip. No sign up, and no wallet needed just to look.</p>
+        </div>
+        <div class="xstep">
+          <figure class="xplate"><svg id="xfig5" viewBox="0 0 360 240" role="img" aria-label="Engraving of a steep wave with a bracket marking the last six hours of its rise."></svg><figcaption>Fig. 5 · Six hours of heat</figcaption></figure>
+          <span class="lbl">Step two</span>
+          <h3>Read the wave</h3>
+          <p>We pull the pool's hourly candles from CoinGecko and measure the last six hours. Up <b>15% or more</b> reads hot: cool off. Up 5 to 15% reads warm. Anything less is all clear.</p>
+        </div>
+        <div class="xstep">
+          <figure class="xplate"><svg id="xfig6" viewBox="0 0 360 240" role="img" aria-label="Engraving of a small boat waiting in the trough behind a wave, on a dashed line marking a limit price 8% below now."></svg><figcaption>Fig. 6 · Where the order waits</figcaption></figure>
+          <span class="lbl">Step three</span>
+          <h3>Set a cooler price, or buy anyway</h3>
+          <p>When it is hot we suggest a price <b>8% below now</b>. One click builds a Jupiter limit order that you sign. It buys only if the price cools to that level, and it expires in 7 days. Still want it now? The market button sits right beside it.</p>
+        </div>
+      </div>
+      <div class="xalso">
+        <p><b>Your FOMO record.</b>Connect a wallet or paste its address. We read your last 150 transactions and show how many buys came right after a 15% pump, and what waiting six hours would have saved or cost you.</p>
+        <button class="box" type="button" id="xmine">Check my FOMO record</button>
+      </div>
+    </div>
+
+    <div class="xs" id="evidence">
+      <div class="sechead"><span class="lbl">The evidence</span><span class="lbl">Fig. 7 and 8</span></div>
+      <h2 class="xh2">A tilt, measured. <em>Not a promise.</em></h2>
+      <div class="xnums">
+        <div><b class="v">61%</b><span>of the time a coin was cheaper six hours after a 15%+ pump.</span><small>95% CI 58 to 65% · 675 pumps · 95 coins</small></div>
+        <div><b>54%</b><span>is the same odds at any random hour. That is the baseline.</span><small>63,263 hours measured</small></div>
+        <div><b>−2.9%</b><span>median move in the six hours after a pump.</span><small>−0.3% at a random hour</small></div>
+      </div>
+      <div class="xev">
+        <div>
+          <p class="xp">We took <b>199 Solana meme coins</b> from CoinGecko and <b>113 days</b> of hourly pool candles. The rule was fitted on the earlier data, then checked on the last 30 days, which it had never seen. Every number here is from that unseen month.</p>
+          <p class="xp">It is a tilt, not a guarantee. 39% of the time the price was higher six hours on. About 1 pump in 6 climbed another 10% or more, and the worst miss ran <b>+94%</b>. A limit 8% lower filled within six hours 57% of the time, and averaged over fills and misses the entry came out 2.5% better.</p>
+          <a class="box xlink" href="/proof.html">See the full proof <span aria-hidden="true">→</span></a>
+        </div>
+        <figure class="xplate">
+          <div class="xbars">
+            <div class="xbar hot">
+              <div class="t"><span>After a 15%+ pump</span><b>61%</b></div>
+              <div class="xtrack"><div class="xfill" style="width:61.2%"></div><div class="xhalf"></div><div class="xci" style="left:57.5%;width:7.7%"></div></div>
+            </div>
+            <div class="xbar">
+              <div class="t"><span>Any random hour</span><b>54%</b></div>
+              <div class="xtrack"><div class="xfill" style="width:54%"></div><div class="xhalf"></div><div class="xci" style="left:53.5%;width:1.2%"></div></div>
+            </div>
+            <div class="xaxis"><span style="left:0">0%</span><span style="left:50%">50%, a coin flip</span><span style="left:100%">100%</span></div>
+          </div>
+          <figcaption>Fig. 7 · Cheaper six hours later, with 95% interval</figcaption>
+          <div class="xweeks">
+            <span class="lbl">Fig. 8 · The same number, week by week of the unseen month</span>
+            <div class="xcols">
+              <u style="bottom:54%"></u>
+              <div style="height:66.4%"><b>66%</b></div>
+              <div style="height:59.7%"><b>60%</b></div>
+              <div style="height:57.7%"><b>58%</b></div>
+              <div style="height:60.5%"><b>60%</b></div>
+              <div style="height:66.7%"><b>67%</b></div>
+            </div>
+            <div class="xwk"><span>wk 1</span><span>wk 2</span><span>wk 3</span><span>wk 4</span><span>wk 5*</span></div>
+            <div class="xkey"><span><i></i>random hour baseline, 54%</span><span>* partial week, 39 pumps only</span></div>
+          </div>
+        </figure>
+      </div>
+    </div>
+
+    <div class="xs xfaq">
+      <div>
+        <div class="sechead"><span class="lbl">Questions</span></div>
+        <h2 class="xh2">Fair things <em>to ask.</em></h2>
+      </div>
+      <div class="xq">
+        <details>
+          <summary>Do you hold my funds?</summary>
+          <p>No. Cool-Off has no accounts, no deposits and no custody. The limit order is a Jupiter order that you sign in your own wallet. While it is open, your USDC sits in Jupiter's limit order program, not with us. You can cancel it on jup.ag whenever you like, and if it never fills it expires after 7 days.</p>
+        </details>
+        <details>
+          <summary>What does it cost?</summary>
+          <p>Reading a token is free and needs no wallet. Cool-Off adds no fee to your order. Jupiter charges its own limit order fee, and Solana charges its usual network fee when you sign.</p>
+        </details>
+        <details>
+          <summary>Why six hours?</summary>
+          <p>Because that is the window we measured. Heat is the move over the last six hours, and the check is the price six hours after. It is long enough for a spike to fade and short enough that you are still buying the same story. We have not tested other windows, so we make no claims about them.</p>
+        </details>
+        <details>
+          <summary>What if it keeps pumping?</summary>
+          <p>Then your limit does not fill and you miss that run. It happens. In the test the price was higher six hours later 39% of the time, and the worst case ran +94%. That is the cost of waiting, and it is already counted in the numbers above. If you would rather take the trade than the patience, <b>Buy at market anyway</b> is one click.</p>
+        </details>
+        <details>
+          <summary>Which tokens does it work on?</summary>
+          <p>Any Solana token with a pool that CoinGecko tracks and a few hours of trading history. The backtest covers established meme coins. Fresh launches were not tested, so pools under 3 days old get a warning. When a token has at least five pumps of its own, the reading uses that token's history. Otherwise it uses the 199 coin baseline.</p>
+        </details>
+        <details>
+          <summary>Is this financial advice?</summary>
+          <p>No. It is a measurement of what happened before, and the past does not sign contracts with the future. Meme coins can go to zero at any price, cooler or not. You decide, and you sign every order yourself.</p>
+        </details>
+      </div>
+    </div>
+
+    <div class="xcta">
+      <div>
+        <h2 class="xh2">Read the wave <em>before you row into it.</em></h2>
+        <p class="xp">Paste the token you were about to buy. It takes a few seconds and costs nothing to look.</p>
+      </div>
+      <div class="xbtns">
+        <button class="box solid" type="button" id="xtop">Paste a token <span aria-hidden="true">↑</span></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><canvas class="fsea" id="fsea" aria-hidden="true"></canvas><div class="wrap"><span class="lbl">Data · CoinGecko onchain API</span><span class="lbl">Not financial advice · you sign every order</span></div></footer>
+
+<script src="/vendor/web3-1.98.0.iife.min.js" integrity="sha384-1/Ll6ABlJDlMx1URcif2stL9Fxod/1rg71YHzGqTl6Bwzi0Vq993Jt/oVLFXfUgQ" crossorigin="anonymous"></script>
+<script>
+// Baseline measured offline (spikes/001-signal-oos/analyze_pro.py): 199 CoinGecko "Solana Meme" tokens, hourly pool candles,
+// fitted before the last 30 days, checked on the last 30 days (out of sample), token-clustered bootstrap CI.
+const BASE = {n:675, lower:0.61, ci:'58-65%', median:-0.029, dip:-0.08, fill:0.57, edge:0.025, allLower:0.54, tokens:95, universe:199, days:113};
+const TH = 0.15, H = 6;
+const GT = '/gt'; // server-side cached proxy to CoinGecko onchain API (see server.py)
+const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const $ = s => document.querySelector(s);
+const pctf = (x,d=1) => (x>=0?'+':'')+(x*100).toFixed(d)+'%';
+const usd = p => p>=1? '$'+p.toFixed(2) : p>=0.01? '$'+p.toFixed(4) : '$'+p.toPrecision(3);
+const esc = v => String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const img = u => typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u)?`<img src="${esc(u)}" alt="">`:`<span class="ph"></span>`;
+const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let state = null, wallet = null;
+
+/* ---------- heat colour ---------- */
+const HEAT={cold:'#2c4766',warm:'#9a6a12',hot:'#b8361b'};
+const ENERGY={cold:.75,warm:1,hot:1.4};
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+let heatNow=hex2rgb(HEAT.cold), heatTo=heatNow.slice(), energy=1, energyTo=1;
+function setHeat(kind){ document.documentElement.style.setProperty('--heat',HEAT[kind]); heatTo=hex2rgb(HEAT[kind]); energyTo=ENERGY[kind]; if(typeof kick==='function') kick() }
+
+/* ---------- the engraving: a living plate. parallel ink lines whose crest is the pump ----------
+   intro: the burin inks the sea left to right, then hatching, sky and boat arrive.
+   loop: ripples travel toward the crest, the crest breathes and leans, spray breaks off as flecks,
+         the boat heaves and pitches on the local slope, clouds and gulls drift, a spark flickers at the top.
+   token: an ink front sweeps across and the sea re-forms into the token's last 48h. the boat sails to its new trough. */
+const etch=$('#etch'), eg=etch.getContext('2d');
+const INK='#16140f', PAPER='#f1ede4';
+// default profile: a calm swell that rises into one steep crest and breaks
+const DEFAULT=(()=>{const a=[];for(let i=0;i<60;i++){const x=i/59;a.push(.16+.05*Math.sin(x*9)+.05*Math.sin(x*4+1)+.75*Math.exp(-Math.pow((x-.8)/.09,2))*(x<.8?1:1.25))}return a})();
+let profile=DEFAULT, oldProfile=null, morph=1, drawn=RM?1:0, crestX=.8, nowX=1, manual=false, fakeNow=0;
+let cw=0,ch=0,DPR=1,skyL=.55,T=0,lastNow=0,raf=0,heroOn=true,figDirty=true,figTick=0;
+let boatX=-1,boatY=0,boatRot=0,boatA=RM?1:0,boatDir=1,skyA=RM?1:0,hatchA=RM?1:0,figA=RM?1:0,pulse=0,emitAcc=0;
+let LX=new Float32Array(0),LY=LX,P=LX,S0=LX,G=LX,bufN=0,bufS=0;
+const spray=[]; const figPos={ok:false};
+const etchStat={frames:0,ms:0};
+function smooth(a,k){const o=a.map((_,i)=>{let s=0,n=0;for(let j=-k;j<=k;j++){const v=a[i+j];if(v!==undefined){s+=v;n++}}return s/n});return o}
+function samp(pr,x){const n=pr.length-1,f=x*n,i=Math.min(n-1,Math.floor(f)),t=f-i;const a=pr[Math.max(0,i-1)],b=pr[i],c=pr[i+1],d=pr[Math.min(n,i+2)];
+  return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))} // catmull-rom
+function prof(x){return samp(profile,x)}
+const sstep=v=>{v=v<0?0:v>1?1:v;return v*v*(3-2*v)};
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function setProfile(closes){
+  let next=DEFAULT;
+  if(closes){const l=closes.map(Math.log),lo=Math.min(...l),hi=Math.max(...l),r=hi-lo||1;next=smooth(l.map(v=>.1+.85*(v-lo)/r),1);
+    // the plate keeps drawing a little past "now" so the latest price is not cut by the frame. that lee slope is drawn dashed: it is not data
+    const n=next.length,m=Math.max(4,Math.round(n*.15)),lv=next[n-1];for(let i=1;i<=m;i++)next.push(lv*(1-.62*sstep(i/m)));nowX=(n-1)/(n+m-1)}else nowX=1;
+  if(!RM&&drawn>=1&&next!==profile){ // re-ink: sweep from the sea as it stands now
+    const cur=[];for(let i=0;i<60;i++){const x=i/59;let p=samp(profile,x);if(morph<1&&oldProfile){const b=sstep((morph*1.3-.15-x)/.14);p=samp(oldProfile,x)*(1-b)+p*b}cur.push(p)}
+    oldProfile=cur;morph=0;
+  }
+  profile=next;figDirty=true;kick();
+}
+function sizeEtch(){DPR=Math.min(2,devicePixelRatio||1);cw=etch.clientWidth;ch=etch.clientHeight;etch.width=Math.round(cw*DPR);etch.height=Math.round(ch*DPR);
+  const ht=$('.htext').getBoundingClientRect(),pl=etch.getBoundingClientRect();skyL=Math.max(.5,(ht.right-pl.left)/Math.max(1,cw)+.03);figDirty=true;kick()}
+
+/* engraved clouds: flat-bottomed stacks of horizontal lines */
+function mkCloud(seed,W,Hc){const r=rng(seed),n=4+Math.floor(r()*3),bumps=[],rows=[];
+  for(let i=0;i<n;i++)bumps.push([(i/(n-1)-.5)*W*.78+(r()-.5)*W*.08,Hc*(.4+.6*Math.sin(Math.PI*(i+.5)/n))*(.8+r()*.4)]);
+  for(let y=0;y<Hc*1.3;y+=2.7){const iv=[];for(const[bx,br]of bumps){if(br>y){const c=Math.sqrt(br*br-y*y)*1.25;iv.push([bx-c,bx+c])}}
+    iv.sort((a,b)=>a[0]-b[0]);let cur=null;for(const v of iv){if(cur&&v[0]<=cur[1])cur[1]=Math.max(cur[1],v[1]);else{cur&&rows.push(cur);cur=[v[0],v[1],y]}}cur&&rows.push(cur);
+    const q=rows[rows.length-1];if(q){q[0]+=r()*7+y*.9;q[1]-=r()*5} // lit from the left: lines thin out up and to the left
+  }
+  return rows.filter(q=>q[1]-q[0]>3)}
+const CLOUDS=[{x:.08,y:.10,v:.0000052,s:1,rows:mkCloud(7,190,40)},{x:.47,y:.045,v:.0000036,s:.72,rows:mkCloud(21,160,32)},{x:.78,y:.17,v:.0000068,s:.6,rows:mkCloud(5,130,28)}];
+function drawClouds(t,w,h,stacked,mobile){
+  const x0=stacked?-.25:skyL-.04,span=(stacked?1.3:1.14)-x0;
+  eg.strokeStyle=INK;eg.lineWidth=.65;
+  CLOUDS.forEach((c,i)=>{if(mobile&&i===2)return;
+    const f=((c.x+t*c.v)%1+1)%1,cx=(x0+f*span)*w,cy=c.y*h+(mobile?10:0)+26*c.s,s=c.s*(mobile?.62:1);
+    const a=skyA*.5*sstep(f/.16)*sstep((1-f)/.1);if(a<=.01)return;
+    eg.globalAlpha=a;eg.beginPath();for(const q of c.rows){eg.moveTo(cx+q[0]*s,cy-q[2]*s);eg.lineTo(cx+q[1]*s,cy-q[2]*s)}eg.stroke()});
+  eg.globalAlpha=1}
+function drawGulls(t,w,h,stacked,mobile){
+  const n=mobile?2:3;eg.strokeStyle=INK;eg.lineWidth=1;eg.globalAlpha=skyA*.8;
+  for(let i=0;i<n;i++){
+    const ox=(stacked?.2+.14*i:skyL+.05+.07*i)*w,oy=(stacked?.2:.26)*h+i*h*.055;
+    const x=ox+Math.sin(t/5200+i*2.1)*w*.045+Math.sin(t/1900+i)*6,y=oy+Math.sin(t/3100+i*1.7)*h*.04;
+    const s=(mobile?5:7)-i,fl=Math.sin(t/210+i*1.9),lift=s*(.15+.6*fl);
+    eg.beginPath();eg.moveTo(x-s,y-lift);eg.quadraticCurveTo(x-s*.45,y-lift*.4-s*.35,x,y);eg.quadraticCurveTo(x+s*.45,y-lift*.4-s*.35,x+s,y-lift);eg.stroke()}
+  eg.globalAlpha=1}
+
+function etchRender(now){
+  const t0=performance.now();
+  const dt=RM?0:Math.min(50,Math.max(0,now-(lastNow||now)));lastNow=now;T+=dt;const t=RM?4000:T;
+  const w=cw,h=ch;if(!w||!h)return;
+  eg.setTransform(DPR,0,0,DPR,0,0);eg.clearRect(0,0,w,h);
+  const mobile=w<640,stacked=innerWidth<=980,N=mobile?34:60,steps=mobile?120:240,S1=steps+1;
+  const base=h*(mobile?.85:.885),amp=h*(mobile?.6:.68),fan=h*(mobile?.11:.09),kf=Math.max(.42,Math.min(1,w/1440));
+  if(bufN!==N||bufS!==steps){LX=new Float32Array(N*S1);LY=new Float32Array(N*S1);P=new Float32Array(S1);S0=new Float32Array(S1);G=new Float32Array(S1);bufN=N;bufS=steps}
+  // clocks
+  if(drawn<1)drawn=Math.min(1,drawn+dt/2600);
+  const reveal=sstep(drawn);
+  if(morph<1){morph=Math.min(1,morph+dt/2300);if(morph>=1){pulse=1;figDirty=true}}
+  const settled=reveal>=1&&morph>=1;
+  const k1=dt/1000;
+  skyA+=((reveal>.55?1:0)-skyA)*Math.min(1,k1*1.4);
+  hatchA+=((settled?1:0)-hatchA)*Math.min(1,k1*(settled?1.6:7));
+  figA+=((settled?1:0)-figA)*Math.min(1,k1*(settled?2.2:8));
+  boatA+=((reveal>.9?1:0)-boatA)*Math.min(1,k1*2.5);
+  pulse=Math.max(0,pulse-k1*.8);
+  energy+=(energyTo-energy)*Math.min(1,k1*1.2);
+  for(let i=0;i<3;i++)heatNow[i]=RM?heatTo[i]:heatNow[i]+(heatTo[i]-heatNow[i])*Math.min(1,k1*1.6);
+  const heat=`rgb(${heatNow[0]|0},${heatNow[1]|0},${heatNow[2]|0})`;
+  const en=energy, front=morph*1.3-.15;
+  // the profile along x
+  const env=x=>stacked?1:.22+.78*Math.min(1,Math.max(0,(x-.2)/.32))**1.5; // keep the headline corner clear
+  let bv=-1,ci=0;
+  for(let s=0;s<S1;s++){const x=s/steps;let p=samp(profile,x);
+    if(morph<1){const b=sstep((front-x)/.14);p=samp(oldProfile,x)*(1-b)+p*b}
+    p=Math.max(0,p)*env(x);S0[s]=p;if(p>bv){bv=p;ci=s}}
+  if(nowX<1&&(morph>=1||front>nowX+.1)){ci=Math.round(nowX*steps);bv=S0[ci]} // on a token plate the crest is now
+  crestX=ci/steps;
+  const breathe=Math.sin(t/1700),leanAmp=(mobile?12:26)*(1+.3*Math.sin(t/1700-1.1)*en);
+  for(let s=0;s<S1;s++){const x=s/steps,g=Math.exp(-Math.pow((x-crestX)/.045,2));G[s]=g;
+    let p=S0[s]*(1+.032*en*breathe*Math.exp(-Math.pow((x-crestX)/.13,2)));
+    if(morph<1)p+=.035*Math.sin(Math.PI*morph)*Math.exp(-Math.pow((x-front)/.05,2)); // the ink front pushes a bow wave
+    P[s]=p}
+  // every line
+  const W0=t/1500,W1=t/(700/Math.sqrt(en)),W2=t/(430/Math.sqrt(en)),K0=7*kf,K1=27*kf,K2=63*kf;
+  for(let k=0;k<N;k++){
+    const u=Math.pow(k/(N-1),1.35),o=k*S1,a0=(2.4+u*3),a1=(1.3+u*3.6)*en,a2=(.7+u*1.6)*en,ph=u*2.6,rise=1-u*.86,lk=(1-u)*leanAmp,yo=base+u*fan;
+    for(let s=0;s<S1;s++){const x=s/steps,p=P[s],calm=1-.8*(p>1?1:p);
+      const flow=(a0*Math.sin(x*K0-W0+u*2)+a1*Math.sin(x*K1-W1+ph)+a2*Math.sin(x*K2-W2+ph*1.6+1))*calm;
+      LX[o+s]=w*x+G[s]*lk;LY[o+s]=yo-amp*p*rise+flow}
+  }
+  // sky first, then the boat, so water crosses the hull
+  drawClouds(t,w,h,stacked,mobile);drawGulls(t,w,h,stacked,mobile);
+  // where patience waits: the lowest water before the crest, out of the headline corner
+  let bi=-1,bl=1e9;const from=Math.round(steps*(stacked?.06:.36)),to=ci-Math.round(steps*.07);
+  for(let i=from;i<to;i++){if(S0[i]<bl){bl=S0[i];bi=i}}
+  if(bi<0||to-from<steps*.05){bi=-1;bl=1e9;for(let i=ci+Math.round(steps*.09);i<steps-Math.round(steps*.04);i++){if(S0[i]<bl){bl=S0[i];bi=i}}}
+  if(bi<0)bi=Math.round(steps*.5);
+  const bxT=bi/steps;
+  if(boatX<0||RM)boatX=bxT;
+  {const dlt=bxT-boatX,stp=dt*.00016;if(Math.abs(dlt)>.004)boatDir=dlt>0?1:-1;boatX+=Math.max(-stp,Math.min(stp,dlt))}
+  const sailing=Math.abs(bxT-boatX)>.004;
+  const bf=Math.max(3,Math.min(steps-4,(boatX+(sailing?0:Math.sin(t/5200)*.008))*steps)),b0=Math.floor(bf),bt=bf-b0;
+  const bx=LX[b0]+(LX[b0+1]-LX[b0])*bt,byT=LY[b0]+(LY[b0+1]-LY[b0])*bt;
+  const slope=Math.atan2(LY[b0+3]-LY[b0-3],LX[b0+3]-LX[b0-3]);
+  if(RM||boatY===0){boatY=byT;boatRot=Math.max(-.3,Math.min(.3,slope))}else{boatY+=(byT-boatY)*Math.min(1,dt/70);boatRot+=(Math.max(-.3,Math.min(.3,slope*1.1))+Math.sin(t/900)*.025-boatRot)*Math.min(1,dt/200)}
+  if(boatA>.02){eg.globalAlpha=boatA;drawBoat(bx,boatY,mobile?.74:1.08,boatRot,t,boatDir,sailing);eg.globalAlpha=1}
+  // ink the lines
+  const nowS=morph<1&&front<nowX?steps:Math.round(nowX*steps);
+  for(let k=0;k<N;k++){
+    const u=Math.pow(k/(N-1),1.35),o=k*S1;
+    const shown=Math.max(0,Math.min(1,reveal*1.45-u*.45));if(shown<=0)continue;
+    const last=Math.min(steps,Math.floor(shown*steps));
+    const hot=k<3,cut=hot?Math.min(last,nowS):last;
+    eg.beginPath();eg.moveTo(LX[o],LY[o]);for(let s=1;s<=cut;s++)eg.lineTo(LX[o+s],LY[o+s]);
+    eg.strokeStyle=hot?heat:INK;eg.globalAlpha=k===0?.96:hot?.8:(.8-u*.52);eg.lineWidth=k===0?1.8:(.92-u*.44);eg.stroke();
+    if(cut<last){eg.beginPath();eg.moveTo(LX[o+cut],LY[o+cut]);for(let s=cut+1;s<=last;s++)eg.lineTo(LX[o+s],LY[o+s]);
+      eg.strokeStyle=INK;eg.globalAlpha=.75;eg.lineWidth=k===0?1.1:.8;if(k===0)eg.setLineDash([5,4]);eg.stroke();eg.setLineDash([])}
+    if(shown<1&&k%5===0){eg.globalAlpha=.9;eg.fillStyle=INK;eg.beginPath();eg.arc(LX[o+last],LY[o+last],1.5,0,7);eg.fill()} // the burin
+  }
+  eg.globalAlpha=1;
+  // cross hatching in the lee of the crest
+  if(hatchA>.02){const kmax=Math.floor(N*.62),span=Math.round(steps*.2);
+    eg.strokeStyle=INK;eg.lineWidth=.6;eg.globalAlpha=.5*hatchA;eg.beginPath();
+    for(let k=3;k<kmax;k+=2){const reach=span*(1-k/kmax)*Math.min(1,bv*1.3);
+      for(let s=ci+3+(k%4?1:0);s<ci+reach&&s<steps-1;s+=2){const a=k*S1+s,b=(k+2)*S1+s-1;eg.moveTo(LX[a],LY[a]);eg.lineTo(LX[b],LY[b])}}
+    eg.stroke();eg.globalAlpha=1}
+  // the ink front while a token is being read
+  if(morph<1&&front>0&&front<1){const fs=Math.round(front*steps),fx=LX[fs],fy=LY[fs],a=Math.sin(Math.PI*morph);
+    eg.strokeStyle=heat;eg.globalAlpha=.5*a;eg.lineWidth=.8;eg.setLineDash([2,5]);eg.beginPath();eg.moveTo(fx,fy-10);eg.lineTo(fx,Math.max(6,fy-h*.5));eg.stroke();eg.setLineDash([]);
+    eg.globalAlpha=a;eg.fillStyle=heat;eg.beginPath();eg.arc(fx,fy,3.2,0,7);eg.fill();eg.globalAlpha=1;
+    if(spray.length<90&&Math.random()<.6)spray.push({x:fx,y:fy,vx:-20+Math.random()*70,vy:-30-Math.random()*70,l:0,d:.5+Math.random()*.6,n:2+Math.random()*4,h:Math.random()<.5})}
+  // crest: spark and spray
+  let ti=ci;for(let s=Math.max(0,ci-4);s<=Math.min(steps,ci+4);s++)if(LY[s]<LY[ti])ti=s;
+  const cxp=LX[ti],cyp=LY[ti];
+  if(reveal>.85){const rA=Math.min(1,(reveal-.85)/.15)*(morph<1?.35:1),R=(mobile?10:19)*(1+pulse*1.3);
+    eg.strokeStyle=heat;eg.lineWidth=.85;
+    for(let i=0;i<16;i++){const a=-2.3+i*.17,fl=.55+.45*Math.sin(t/(130+i*23)+i*2.4)*Math.sin(t/610+i),r=(R+(i%3)*6)*Math.max(.25,fl);
+      eg.globalAlpha=.62*rA;eg.beginPath();eg.moveTo(cxp+Math.cos(a)*5,cyp+Math.sin(a)*5);eg.lineTo(cxp+Math.cos(a)*(5+r),cyp+Math.sin(a)*(5+r));eg.stroke()}
+    eg.globalAlpha=1;
+    if(!RM&&settled){emitAcc+=dt/1000*(9+7*Math.max(0,breathe))*en*(mobile?.6:1)+pulse*.6;
+      while(emitAcc>1&&spray.length<90){emitAcc-=1;const j=ti+Math.floor(Math.random()*5),r=Math.random();
+        spray.push({x:LX[Math.min(steps,j)]+Math.random()*4,y:LY[Math.min(steps,j)]-1,vx:(14+r*60)*(mobile?.7:1),vy:-(12+Math.random()*58)*(mobile?.7:1),l:0,d:.8+Math.random()*.9,n:2+Math.random()*4,h:Math.random()<.3})}
+      if(emitAcc>1)emitAcc=0}
+  }
+  // flecks
+  if(spray.length){const sdt=dt/1000;eg.lineWidth=.9;
+    for(let i=spray.length-1;i>=0;i--){const q=spray[i];q.l+=sdt;if(q.l>q.d){spray.splice(i,1);continue}
+      q.vy+=120*sdt;q.x+=q.vx*sdt;q.y+=q.vy*sdt;const v=Math.hypot(q.vx,q.vy)||1,a=1-q.l/q.d;
+      eg.globalAlpha=.75*a;eg.strokeStyle=q.h?heat:INK;eg.beginPath();eg.moveTo(q.x,q.y);eg.lineTo(q.x-q.vx/v*q.n,q.y-q.vy/v*q.n);eg.stroke()}
+    eg.globalAlpha=1}
+  // plate captions with leader lines, anchored to the still geometry so they do not wobble
+  if(figDirty||++figTick>45){figTick=0;figDirty=false;
+    placeFigs([w*crestX+leanAmp*.6,base-amp*S0[ci]],[w*bxT,base-amp*S0[bi]],w,h)}
+  const sh=figA>.5&&!sailing;$('#figTop').style.opacity=sh?1:0;$('#figWait').style.opacity=sh&&figPos.wOk?1:0;
+  if(figPos.ok&&figA>.03){const f=figPos;eg.strokeStyle='#3a362e';eg.lineWidth=.8;eg.globalAlpha=figA*(sailing?0:1);
+    eg.beginPath();eg.moveTo(f.lx,f.ly);eg.lineTo(cxp+(f.lx===f.cx?0:2),cyp-(mobile?16:30));
+    /* FIG. 2 leader starts clear below the hull */{const ly0=boatY+(mobile?9:13);if(f.wOk&&f.wy-4-ly0>=8){eg.moveTo(bx,ly0);eg.lineTo(bx,f.wy-4)}}eg.stroke();eg.globalAlpha=1}
+  etchStat.frames++;etchStat.ms+=performance.now()-t0;
+}
+function drawBoat(x,y,s,rot,t,dir,sailing){
+  // a small engraved catboat. local units: bow toward +x, waterline y=0, mast stepped well forward at x=MX.
+  // paint order back to front: sail, spars, rigging, the sitter, then the hull so its near side hides his legs.
+  const billow=Math.sin(t/640)*2+(sailing?3:0),a0=eg.globalAlpha;
+  const L=(w,a)=>{eg.lineWidth=w;eg.globalAlpha=a0*a};
+  const MX=11,TRUCK=-68,HEAD=-63,TKY=-23.4,CLX=-23,CLY=-21.6;
+  eg.save();
+  // nothing is inked below the sea's top line: clip to the sky side of the live surface, so the water itself cuts the hull
+  {let i0=-1,i1=0;eg.beginPath();for(let i=0;i<=bufS;i++)if(Math.abs(LX[i]-x)<52*s){if(i0<0){i0=i;eg.moveTo(LX[i],LY[i]+.5)}else eg.lineTo(LX[i],LY[i]+.5);i1=i}
+    if(i0>=0){eg.lineTo(LX[i1],y-95*s);eg.lineTo(LX[i0],y-95*s);eg.closePath();eg.clip()}}
+  eg.translate(x,y+.8*s);eg.rotate(rot);eg.scale(s*dir,s);eg.strokeStyle=INK;eg.lineCap='round';eg.lineJoin='round';
+  // sail: luff on the mast, foot along the boom, the leech carries the roach and breathes with the wind
+  const r=2.8+billow*.9,qx=(MX+CLX)/2-.76*2*r,qy=(HEAD+CLY)/2-.65*2*r;
+  const sail=()=>{eg.beginPath();eg.moveTo(MX,HEAD);eg.quadraticCurveTo(qx,qy,CLX,CLY);eg.lineTo(MX,TKY);eg.closePath()};
+  eg.fillStyle=PAPER;L(1,1);sail();eg.fill();
+  // cloth seams run parallel to the leech, as on a real sail: the leech curve stepped toward the mast and cut by the luff
+  eg.save();sail();eg.clip();
+  for(let j=1;j<=5;j++){const d=j*5.6;L(.5,.8-j*.06);eg.beginPath();eg.moveTo(MX+d,HEAD);eg.quadraticCurveTo(qx+d,qy,CLX+d,CLY+d*.053);eg.stroke()}
+  eg.restore();L(1,1);sail();eg.stroke();
+  // mast, boom
+  L(1.5,1);eg.beginPath();eg.moveTo(MX,-3);eg.lineTo(MX,TRUCK);eg.stroke();
+  L(1.25,1);eg.beginPath();eg.moveTo(MX,-22);eg.lineTo(-24.5,-20.3);eg.stroke();
+  // forestay and mainsheet
+  L(.55,.9);eg.beginPath();eg.moveTo(MX,HEAD-1);eg.lineTo(27.6,-11.4);eg.moveTo(-18,-20.6);eg.quadraticCurveTo(-19.5,-14,-23.6,-8);eg.stroke();
+  // pennant, always streaming down the true wind (toward the crest side of the plate)
+  eg.fillStyle=INK;L(.8,1);eg.beginPath();eg.moveTo(MX,TRUCK);
+  for(let i=1;i<=5;i++)eg.lineTo(MX+dir*i*2.5,TRUCK+1.4+Math.sin(t/160-i*1.1)*1.7*(i/5));
+  eg.lineTo(MX,TRUCK+2.8);eg.closePath();eg.fill();eg.stroke();
+  // the one who waits: seated aft, a hand on the tiller
+  eg.save();eg.translate(0,-1.3);
+  L(1,1);eg.beginPath();eg.moveTo(-16,-3);eg.lineTo(-15.5,-11);eg.quadraticCurveTo(-15.2,-13.7,-13,-13.6);eg.quadraticCurveTo(-11,-13.4,-10.8,-11);eg.lineTo(-10.2,-3);eg.closePath();eg.fill();
+  L(2.1,1);eg.beginPath();eg.moveTo(-11.5,-6.2);eg.lineTo(-6.6,-7.4);eg.lineTo(-6,-3);eg.stroke();
+  L(1.3,1);eg.beginPath();eg.moveTo(-14.2,-11.8);eg.lineTo(-17.2,-8.6);eg.lineTo(-19.6,-9.2);eg.stroke();
+  eg.fillStyle=PAPER;L(.9,1);eg.beginPath();eg.arc(-12.3,-16,2.2,0,7);eg.fill();eg.stroke();
+  eg.fillStyle=INK;eg.beginPath();eg.arc(-12.3,-16.4,2.3,Math.PI,0);eg.closePath();eg.fill();
+  L(1,1);eg.beginPath();eg.moveTo(-15.2,-16.3);eg.lineTo(-8.7,-16.5);eg.stroke();
+  eg.restore();
+  // hull: sheer rising to the bow, raked stem, transom. it runs on below the waterline and the clip above lets the sea cut it
+  const hull=()=>{eg.moveTo(-21.9,5);eg.lineTo(-25.4,-8);eg.bezierCurveTo(-10,-5,9,-5.6,27.8,-11.5);eg.quadraticCurveTo(26.2,-4,18,5)};
+  eg.fillStyle=PAPER;eg.beginPath();hull();eg.closePath();eg.fill();
+  L(1.15,1);eg.beginPath();hull();eg.stroke();
+  // lapped strakes converging on the stem
+  L(.55,.85);eg.beginPath();eg.moveTo(-24.9,-6.1);eg.bezierCurveTo(-10,-3.2,9,-3.8,27,-9.3);eg.stroke();
+  L(.5,.7);eg.beginPath();eg.moveTo(-24.3,-3.9);eg.bezierCurveTo(-10,-1.2,8,-1.8,25.6,-6.6);eg.stroke();
+  L(.5,.5);eg.beginPath();eg.moveTo(-23.7,-1.7);eg.bezierCurveTo(-10,.6,7,.1,23.6,-3.2);eg.stroke();
+  // rudder and tiller
+  L(1,1);eg.beginPath();eg.moveTo(-25,-6.4);eg.lineTo(-28,-5.8);eg.lineTo(-27.2,5);eg.stroke();
+  L(1.15,1);eg.beginPath();eg.moveTo(-27,-7.6);eg.lineTo(-18,-10.8);eg.stroke();
+  eg.restore();eg.globalAlpha=a0;
+  // short strokes of disturbed water around the hull
+  eg.strokeStyle=INK;eg.lineWidth=.7;
+  for(let i=0;i<4;i++){const f=((t/1500+i*.25)%1),xx=x-dir*(22+f*26)*s,yy=y+4*s+i*2.4*s;eg.globalAlpha=a0*.55*(1-f);eg.beginPath();eg.moveTo(xx,yy);eg.lineTo(xx-dir*(6+f*8)*s,yy+.6);eg.stroke()}
+  eg.globalAlpha=a0;
+}
+function placeFigs(c,b,w,h){
+  const Tp=$('#figTop'),Wt=$('#figWait'),mobile=w<640;
+  const tw=Tp.offsetWidth, th=Tp.offsetHeight, rise=mobile?56:90;
+  const tx=Math.round(Math.min(w-tw-12,Math.max(12,c[0]+14))), ty=Math.round(Math.max(4,c[1]-rise-th));
+  Tp.style.left=tx+'px';Tp.style.top=ty+'px';
+  const ww=Wt.offsetWidth, wh=Wt.offsetHeight, below=Math.round(Math.min(h-wh-6,b[1]+(mobile?30:46)));
+  const wx=Math.round(Math.min(w-ww-12,Math.max(12,b[0]-ww*.5)));
+  Wt.style.left=wx+'px';Wt.style.top=below+'px';
+  const clash=wx<tx+tw&&wx+ww>tx&&below<ty+th&&below+wh>ty;
+  figPos.ok=true;figPos.cx=c[0];figPos.lx=Math.min(tx+tw-8,Math.max(tx+8,c[0]));figPos.ly=ty+th+4;figPos.wy=below;figPos.wOk=!clash&&below>=b[1]+16;
+}
+function etchLoop(now){raf=0;if(manual)return;etchRender(now);if(!RM&&heroOn&&!document.hidden)raf=requestAnimationFrame(etchLoop)}
+window.etchStep=ms=>{if(!manual){manual=true;fakeNow=lastNow||1}fakeNow+=ms;etchRender(fakeNow)}; // frame stepping for captures
+function kick(){if(!raf){lastNow=0;raf=requestAnimationFrame(etchLoop)}}
+sizeEtch(); addEventListener('resize',sizeEtch);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});
+if('IntersectionObserver' in window)new IntersectionObserver(es=>{heroOn=es[0].isIntersecting;if(heroOn)kick()},{threshold:0}).observe(etch);
+document.fonts&&document.fonts.ready.then(()=>{sizeEtch()});
+setProfile(null);
+
+/* ---------- data ---------- */
+async function gt(path){
+  const k='gt:'+path, c=sessionStorage.getItem(k);
+  if(c){const j=JSON.parse(c); if(Date.now()-j.t<60000) return j.v;}
+  const r = await fetch(GT+path,{headers:{accept:'application/json'}});
+  if(!r.ok) throw new Error(r.status===429?'CoinGecko rate limit, try again in a minute':'CoinGecko error '+r.status);
+  const v = await r.json(); sessionStorage.setItem(k,JSON.stringify({t:Date.now(),v})); return v;
+}
+async function loadHot(){
+  try{
+    const j = await gt('/networks/solana/trending_pools?include=base_token&page=1');
+    const toks = Object.fromEntries((j.included||[]).map(t=>[t.id,t.attributes]));
+    const seen=new Set(), out=[];
+    for(const p of j.data){
+      const t = toks[p.relationships.base_token.data.id]; if(!t||seen.has(t.address)) continue;
+      if([USDC,'So11111111111111111111111111111111111111112'].includes(t.address)) continue;
+      seen.add(t.address); out.push({sym:t.symbol, mint:t.address, img:t.image_url, ch:+p.attributes.price_change_percentage.h6, px:+p.attributes.base_token_price_usd});
+    }
+    out.sort((a,b)=>b.ch-a.ch);
+    const chip=t=>`<button class="tk" data-m="${esc(t.mint)}">${img(t.img)}<div><b>${esc(t.sym)}</b><span>${t.px?usd(t.px)+' ':''}<span class="${t.ch>=0?'up':'dn'}">${t.ch>=0?'+':''}${t.ch.toFixed(1)}%</span> · 6h</span></div></button>`;
+    const row=out.slice(0,14).map(chip).join('');
+    $('#hot').innerHTML=row+row;
+    const hot=out.filter(t=>t.ch>=TH*100).slice(0,3);
+    $('#tryhot').innerHTML=`<span class="lbl">${hot.length?'Pumping now':'Trending now'}</span>`+(hot.length?hot:out.slice(0,3)).map((t,i)=>`<button class="tw" type="button" data-m="${esc(t.mint)}"${i===0?' id="tryBtn"':''}>${esc(t.sym)} <b>${t.ch>=0?'+':''}${t.ch.toFixed(0)}%</b></button>`).join('');
+    document.querySelectorAll('.tk,.tw[data-m]').forEach(b=>b.onclick=()=>{$('#mint').value=b.dataset.m;check(b.dataset.m)});
+  }catch(e){$('#hot').innerHTML='<span class="lbl" style="padding:22px 34px">'+esc(e.message)+'</span>';$('#tryhot').innerHTML=''}
+}
+function events(o){
+  const ev=[]; let last=-1e12;
+  for(let i=H;i<o.length-H;i++){
+    if(o[i+H][0]-o[i][0]!==H*3600 || o[i][0]-o[i-H][0]!==H*3600) continue;
+    const pump=o[i][4]/o[i-H][4]-1; if(pump<TH || o[i][0]-last<H*3600) continue;
+    last=o[i][0]; let lo=Infinity; for(let k=i+1;k<=i+H;k++) lo=Math.min(lo,o[k][3]);
+    ev.push({i,ts:o[i][0],pump,fwd:o[i+H][4]/o[i][4]-1,dip:lo/o[i][4]-1});
+  }
+  return ev;
+}
+const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+
+/* ---------- shareable address: /t/<mint> is a Pages Function that serves this page with per-token og tags.
+   crawlers never see a #hash, so after a read the address bar becomes /t/<mint>. the old #<mint> links still work,
+   and stay in use where the function does not exist (file://, a plain local server) ---------- */
+const PATH_MINT=(location.pathname.match(/^\/t\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/)||[])[1]||'';
+const ONLINE=/^https?:$/.test(location.protocol)&&!/^(localhost$|127\.|0\.0\.0\.0$|\[::1\]$)/.test(location.hostname);
+const PATH_OK=!!PATH_MINT||ONLINE;
+const SHARE_ORIGIN=ONLINE?location.origin:'https://cool-off.pages.dev';
+function setAddr(mint){
+  try{ if(!PATH_OK) throw 0; history.replaceState(null,'','/t/'+mint) }
+  catch(e){ try{history.replaceState(null,'','#'+mint)}catch(_){} }
+}
+function shareInfo(){
+  const s=state, link=SHARE_ORIGIN+'/t/'+s.mint, hot=s.ch6>=TH, warm=!hot&&s.ch6>=0.05;
+  const raw=String(s.ta.symbol||'').trim(), sym=/^[A-Za-z][A-Za-z0-9_]{0,14}$/.test(raw)?'$'+raw.toUpperCase():(raw.slice(0,16)||'This token');
+  const m=pctf(s.ch6,0);
+  const text=hot?`${sym} pumped ${m} in 6h. cool-off says: cool off.`:warm?`${sym} is up ${m} in 6h. cool-off says: warm.`:`${sym} moved ${m} in 6h. cool-off says: all clear.`;
+  return {link,text,x:'https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(link)};
+}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true }catch(e){}
+  try{ const a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly',''); a.style.cssText='position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(a); a.select(); const ok=document.execCommand('copy'); a.remove(); return ok }catch(e){ return false }
+}
+function setShare(){
+  const i=shareInfo(), c=$('#shCopy'), x=$('#shX'); if(!c||!x) return;
+  x.href=i.x; c.dataset.link=i.link; c.dataset.text=i.text;
+}
+{ const c=$('#shCopy'); let tm=0;
+  if(c) c.onclick=async()=>{ if(!state) return; const i=shareInfo(), ok=await copyText(i.link);
+    c.textContent=ok?'Link copied':'Copy failed'; c.classList.toggle('ok',ok); clearTimeout(tm); tm=setTimeout(()=>{c.textContent='Copy link';c.classList.remove('ok')},1800) };
+}
+
+async function check(mint){
+  mint=mint.trim(); if(!mint) return;
+  $('#loading').style.display='flex'; $('.spin').style.display=''; $('#loadtxt').textContent='Reading pool candles from CoinGecko…'; $('#status').textContent='';
+  try{
+    const tk = await gt(`/networks/solana/tokens/${mint}?include=top_pools`);
+    const ta = tk.data.attributes, pools = tk.included||[];
+    if(!pools.length) throw new Error('No pool found for this token on CoinGecko');
+    const pool = pools[0].attributes.address, pname = pools[0].attributes.name;
+    const oh = await gt(`/networks/solana/pools/${pool}/ohlcv/hour?aggregate=1&limit=1000&currency=usd&token=${mint}`);
+    const o = oh.data.attributes.ohlcv_list.slice().sort((a,b)=>a[0]-b[0]);
+    if(o.length<H+2) throw new Error('Not enough history yet for this pool');
+    const price = +ta.price_usd || o.at(-1)[4], ref = candleAt(o, o.at(-1)[0]-H*3600), ch6 = (()=>{ if(!ref || o.at(-1)[0]-H*3600-ref[0]>2*3600) throw new Error('Gap in this pool\'s recent candles, try again in an hour'); return price/ref[4]-1 })(), ev = events(o), own = ev.length>=5;
+    const lower = own? ev.filter(e=>e.fwd<0).length/ev.length : BASE.lower;
+    const med = own? median(ev.map(e=>e.fwd)) : BASE.median;
+    state={mint,ta,pool,pname,o,ev,price,ch6,lower,med,dip:BASE.dip,wait:price*(1+BASE.dip),own};
+    $('#loading').style.display='none'; render(); drawChart(); setAddr(mint);
+    setTimeout(()=>$('#result').scrollIntoView({behavior:'smooth',block:'start'}),900);
+  }catch(e){ $('#loadtxt').textContent='⚠ '+e.message; $('.spin').style.display='none' }
+}
+
+function render(){
+  const s=state, hot=s.ch6>=TH, warm=!hot&&s.ch6>=0.05;
+  setHeat(hot?'hot':warm?'warm':'cold');
+  setProfile(s.o.slice(-48).map(r=>r[4]));
+  $('#pctk').textContent=`FIG. 1 · ${s.ta.symbol}, LAST 48H`; $('#pct').textContent=`${pctf(s.ch6,0)} in six hours`;
+  $('#figWaitB').textContent=`${usd(s.wait)}, a cooler price`;
+  $('#readtime').textContent=new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  $('#result').style.display='block';
+  $('#tok').innerHTML=`${img(s.ta.image_url)}<b>${esc(s.ta.symbol)}</b><span>${usd(s.price)} · ${esc(s.pname)}</span>`;
+  const src = s.own? `<b>${s.ev.length} times</b> in this pool's history` : `${BASE.n} pumps across ${BASE.tokens} Solana meme coins; this token ${s.ev.length?`has only ${s.ev.length} of its own`:'is too new to have its own'}`;
+  if(hot){
+    $('#word').textContent='Cool off.';
+    $('#why').innerHTML=`Up <b>${pctf(s.ch6,0)}</b> in six hours. After moves like this it was <b>cheaper six hours later ${Math.round(s.lower*100)}% of the time</b> (${src}). A random hour is ${Math.round(BASE.allLower*100)}%.`+(s.o.length<72?`<span class="warn">This pool is under 3 days old. Our numbers come from established meme coins; fresh launches were not tested.</span>`:'');
+    $('#otitle').textContent='Wait for it to cool';
+  }else if(warm){
+    $('#word').textContent='Warm.';
+    $('#why').innerHTML=`Up <b>${pctf(s.ch6,0)}</b> in six hours, below the +15% line. Waiting has no strong edge here. A cooler limit only costs you patience.`;
+    $('#otitle').textContent='Optional: a cooler entry';
+  }else{
+    $('#word').textContent='All clear.';
+    $('#why').innerHTML=`<b>${pctf(s.ch6,0)}</b> in six hours. Not a pump moment: at normal times "cheaper in 6h" is a coin flip (${Math.round(BASE.allLower*100)}%). Buy on your own thesis.`;
+    $('#otitle').textContent='No need to wait';
+  }
+  $('#nums').innerHTML=`<div><span class="lbl">6h later, median</span><b>${pctf(s.med)}</b></div><div><span class="lbl">Fills at wait</span><b>${Math.round(BASE.fill*100)}%</b></div><div><span class="lbl">Avg better entry</span><b style="color:var(--green)">${pctf(BASE.edge)}</b></div><div><span class="lbl">Pumps seen</span><b>${s.ev.length}</b></div>`;
+  $('#wait').textContent=usd(s.wait); $('#waitd').textContent=`${pctf(s.dip,0)} from now`;
+  $('#limit').textContent = wallet? `Set limit at ${usd(s.wait)}` : `Connect & set limit at ${usd(s.wait)}`;
+  $('#market').onclick=()=>window.open(`https://jup.ag/swap/USDC-${s.mint}`,'_blank');
+  $('#foot').innerHTML=`Data: CoinGecko onchain hourly candles for ${esc(s.pname)}, ${Math.round((s.o.at(-1)[0]-s.o[0][0])/86400)} days. Backtest on ${BASE.universe} CoinGecko Solana Meme coins: after a 15%+ pump, cheaper 6h later ${Math.round(BASE.lower*100)}% of the time (95% CI ${BASE.ci}) vs ${Math.round(BASE.allLower*100)}% at random hours. Misses count as buying 6h later at the worse price; some ran +100%. <a href="/proof.html">See the proof</a>. Not financial advice.`;
+  setShare();
+}
+
+function drawChart(){
+  const s=state, cv=$('#cv'), dpr=devicePixelRatio||1, W=cv.clientWidth, Hh=cv.clientHeight;
+  cv.width=W*dpr; cv.height=Hh*dpr; const g=cv.getContext('2d'); g.scale(dpr,dpr);
+  const css=getComputedStyle(document.documentElement), col=v=>css.getPropertyValue(v).trim();
+  const o=s.o.slice(-Math.min(s.o.length,24*30)), off=s.o.length-o.length;
+  const ys=o.map(r=>r[4]); const lo=Math.min(...ys,s.wait), hi=Math.max(...ys);
+  const R=Math.min(118,W*0.3), X=i=>8+(W-16-R)*i/Math.max(1,o.length-1), Y=v=>Hh-26-(Hh-46)*(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)||1);
+  g.strokeStyle='#d6cfc1'; g.lineWidth=1; for(let k=0;k<4;k++){const y=16+(Hh-42)*k/3; g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke();}
+  // engraved fill: vertical hatching under the price line
+  g.save(); g.beginPath(); o.forEach((r,i)=>i?g.lineTo(X(i),Y(r[4])):g.moveTo(X(i),Y(r[4]))); g.lineTo(X(o.length-1),Hh-26); g.lineTo(X(0),Hh-26); g.closePath(); g.clip();
+  g.strokeStyle='rgba(22,20,15,.16)'; g.lineWidth=.7; for(let x=0;x<W;x+=3.2){g.beginPath();g.moveTo(x,0);g.lineTo(x,Hh);g.stroke()} g.restore();
+  g.strokeStyle='#16140f'; g.lineWidth=1.4; g.beginPath(); o.forEach((r,i)=>i?g.lineTo(X(i),Y(r[4])):g.moveTo(X(i),Y(r[4]))); g.stroke();
+  let shown=0;
+  for(const e of s.ev){ const i=e.i-off; if(i<0||i+H>=o.length) continue; shown++;
+    const x0=X(i),y0=Y(o[i][4]),x1=X(i+H),y1=Y(o[i+H][4]);
+    g.strokeStyle=e.fwd<0?col('--green'):col('--ochre'); g.lineWidth=2.4; g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke();
+    g.fillStyle=col('--verm'); g.beginPath(); g.arc(x0,y0,4,0,7); g.fill(); g.strokeStyle='#f1ede4'; g.lineWidth=1.2; g.stroke();
+  }
+  const xe=X(o.length-1), yn=Y(o.at(-1)[4]); let yw=Y(s.wait); if(Math.abs(yw-yn)<16) yw=yn+16;
+  g.setLineDash([4,4]); g.strokeStyle=col('--blue'); g.lineWidth=1.3; g.beginPath(); g.moveTo(xe-140,Y(s.wait)); g.lineTo(xe+6,Y(s.wait)); g.stroke(); g.setLineDash([]);
+  g.font='500 12px "IBM Plex Mono", monospace'; g.textAlign='left';
+  g.fillStyle=col('--blue'); g.fillText('wait '+usd(s.wait),xe+12,yw+4);
+  g.fillStyle=col('--heat'); g.beginPath(); g.arc(xe,yn,5,0,7); g.fill();
+  g.fillStyle='#16140f'; g.fillText('now '+usd(s.price),xe+12,yn+4);
+  const spanH=(o.at(-1)[0]-o[0][0])/3600;
+  g.fillStyle='#6f695e'; g.font='12px "IBM Plex Mono", monospace'; g.fillText(spanH>=48?Math.round(spanH/24)+' days ago':Math.round(spanH)+'h ago',4,Hh-6);
+  $('#chartnote').textContent=`${shown} in view · ${s.ev.filter(e=>e.fwd<0).length}/${s.ev.length} cheaper 6h later`;
+}
+
+/* ---------- wallet + Jupiter Trigger limit order (user signs) ---------- */
+const prov=()=>window.phantom?.solana||window.solflare||window.solana;
+async function connect(){
+  const p=prov(); if(!p){ $('#status').innerHTML='No Solana wallet found. Install <a href="https://phantom.app" target="_blank">Phantom</a>.'; return null }
+  const r=await p.connect(); wallet=r.publicKey.toString();
+  $('#wbtn').classList.add('on'); $('#wbtn span').textContent=wallet.slice(0,4)+'…'+wallet.slice(-4);
+  if(state) render(); record(wallet); return wallet;
+}
+$('#wbtn').onclick=connect;
+document.querySelectorAll('.amt .q button').forEach(b=>b.onclick=()=>$('#usd').value=b.dataset.v);
+$('#limit').onclick=async()=>{
+  const s=state, btn=$('#limit'); if(!s) return; $('#status').className='status';
+  try{
+    if(!wallet && !(await connect())) return;
+    const amt=Math.max(5,+$('#usd').value||25), dec=+s.ta.decimals;
+    const taking=BigInt(Math.floor(amt/s.wait*10**Math.min(dec,9)))*10n**BigInt(Math.max(0,dec-9));
+    btn.disabled=true; $('#status').textContent='Building order with Jupiter…';
+    const r=await fetch('https://lite-api.jup.ag/trigger/v1/createOrder',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({inputMint:USDC,outputMint:s.mint,maker:wallet,payer:wallet,
+        params:{makingAmount:String(Math.round(amt*1e6)),takingAmount:taking.toString(),expiredAt:String(Math.floor(Date.now()/1000)+7*86400)},computeUnitPrice:'auto'})}).then(r=>r.json());
+    if(!r.transaction) throw new Error(r.error||r.cause||JSON.stringify(r).slice(0,140));
+    $('#status').textContent='Approve in your wallet…';
+    const tx=solanaWeb3.VersionedTransaction.deserialize(Uint8Array.from(atob(r.transaction),c=>c.charCodeAt(0)));
+    const signed=await prov().signTransaction(tx);
+    const b64=btoa(String.fromCharCode(...signed.serialize()));
+    const ex=await fetch('https://lite-api.jup.ag/trigger/v1/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({signedTransaction:b64,requestId:r.requestId})}).then(r=>r.json());
+    if(ex.status!=='Success') throw new Error(ex.error||JSON.stringify(ex).slice(0,140));
+    $('#status').className='status ok';
+    $('#status').innerHTML=`✓ Limit set: $${amt} → ${esc(s.ta.symbol)} at ${usd(s.wait)}, expires in 7 days. <a target="_blank" href="https://solscan.io/tx/${encodeURIComponent(ex.signature)}">Solscan</a>`;
+  }catch(e){ $('#status').textContent='⚠ '+e.message }
+  finally{ btn.disabled=false }
+};
+
+/* ---------- personal FOMO record ---------- */
+/* FOMO record, computed in the browser: Solana RPC (public, CORS) for the wallet's buys,
+   CoinGecko onchain hourly candles (via /gt) for the price around each buy. Same rules as wallet.py. */
+const RPCS=['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com'];
+const QUOTES=new Set(['So11111111111111111111111111111111111111112',USDC,'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB','USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB']);
+async function rpcCall(method,params,tries=4){
+  for(let a=0;a<tries;a++){
+    try{const r=await fetch(RPCS[a%RPCS.length],{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+      if(r.ok){const j=await r.json(); if(!j.error) return j.result}}catch(e){}
+    await new Promise(s=>setTimeout(s,600*(a+1)));
+  }
+  return null;
+}
+async function pool(items,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k])}}));return out}
+function buysFromTx(tx,owner){
+  if(!tx||!tx.meta||tx.meta.err) return [];
+  const m=tx.meta, bal=l=>{const o={};for(const b of l||[]) if(b.owner===owner) o[b.mint]=(o[b.mint]||0)+(+b.uiTokenAmount.uiAmount||0);return o};
+  const pre=bal(m.preTokenBalances), post=bal(m.postTokenBalances);
+  const keys=(tx.transaction.message.accountKeys||[]).map(k=>typeof k==='string'?k:k.pubkey);
+  let sol=0; const i=keys.indexOf(owner); if(i>=0) sol=(m.postBalances[i]-m.preBalances[i])/1e9;
+  if(!(sol<-0.001||[...QUOTES].some(q=>(post[q]||0)<(pre[q]||0)))) return [];
+  return [...new Set([...Object.keys(pre),...Object.keys(post)])].filter(x=>!QUOTES.has(x)&&(post[x]||0)-(pre[x]||0)>0).map(x=>[x,(post[x]||0)-(pre[x]||0)]);
+}
+const candleAt=(rows,t)=>{let lo=0,hi=rows.length;while(lo<hi){const md=(lo+hi)>>1;if(rows[md][0]<=t)lo=md+1;else hi=md}return lo?rows[lo-1]:null};
+async function fomoRecord(owner,progress){
+  const t0=Date.now();
+  const sigs=((await rpcCall('getSignaturesForAddress',[owner,{limit:150}]))||[]).filter(s=>!s.err&&s.blockTime);
+  if(!sigs.length) throw new Error('No transactions found for this wallet (or the Solana RPC is busy, try again)');
+  let done=0; const buys=[];
+  await pool(sigs,8,async s=>{
+    const tx=await rpcCall('getTransaction',[s.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}]);
+    for(const [mint,amt] of buysFromTx(tx,owner)) buys.push([s.signature,s.blockTime,mint,amt]);
+    progress&&progress(`Reading your swaps… ${++done}/${sigs.length}`);
+  });
+  const mints=[...new Set(buys.slice().sort((a,b)=>b[1]-a[1]).map(b=>b[2]))].slice(0,30), candles={}, info={};
+  let pd=0;
+  await pool(mints,4,async mint=>{
+    try{const j=await gt(`/networks/solana/tokens/${mint}?include=top_pools`); const ps=j.included||[]; if(!ps.length) return;
+      const pl=ps[0].attributes.address, o=await gt(`/networks/solana/pools/${pl}/ohlcv/hour?aggregate=1&limit=1000&currency=usd&token=${mint}`);
+      candles[mint]=o.data.attributes.ohlcv_list.slice().sort((a,b)=>a[0]-b[0]); info[mint]={symbol:j.data.attributes.symbol,image:j.data.attributes.image_url};
+    }catch(e){}
+    progress&&progress(`Pricing your buys on CoinGecko… ${++pd}/${mints.length}`);
+  });
+  const now=Date.now()/1000, out=[];
+  for(const [sig,ts,mint,amt] of buys){
+    const c=candles[mint]; if(!c) continue;
+    const hr=ts-ts%3600, n=candleAt(c,hr), b=candleAt(c,hr-H*3600); let a=candleAt(c,hr+H*3600);
+    if(!n||!b||hr-n[0]>6*3600) continue;
+    if(hr+H*3600>now-3600) a=null;
+    const p=n[4], pump=b[4]>0?p/b[4]-1:0, p6=a?a[4]:null;
+    out.push({sig,ts,mint,symbol:info[mint].symbol,image:info[mint].image,usd:Math.round(amt*p*100)/100,pump6h:pump,fwd6h:p6?p6/p-1:null,fomo:pump>=TH});
+  }
+  const fin=out.filter(b=>b.fwd6h!==null), fomo=fin.filter(b=>b.fomo), r2=v=>Math.round(v*100)/100;
+  return {wallet:owner,scanned_tx:sigs.length,buys:out.length,priced_buys:fin.length,fomo_buys:fomo.length,
+    fomo_cheaper6h:fomo.filter(b=>b.fwd6h<0).length,fomo_usd:r2(fomo.reduce((s,b)=>s+b.usd,0)),
+    fomo_tax_usd:r2(fomo.reduce((s,b)=>s-b.usd*b.fwd6h,0)),secs:(Date.now()-t0)/1000,list:out.sort((a,b)=>b.ts-a.ts).slice(0,40)};
+}
+async function record(addr){
+  const R=$('#record'); R.style.display='block'; $('#rk').textContent='Your FOMO record · '+addr.slice(0,4)+'…'+addr.slice(-4);
+  $('#rline').textContent='Reading your swaps…'; $('#rwhy').textContent='Wallet history from Solana, prices from CoinGecko pool candles.'; $('#rbuys').innerHTML=''; $('#taxbox').innerHTML='';
+  setTimeout(()=>R.scrollIntoView({behavior:'smooth',block:'start'}),100);
+  try{
+    const r=await fomoRecord(addr,m=>$('#rline').textContent=m);
+    if(!r.priced_buys){ $('#rline').textContent='No buys we could price yet.'; $('#rwhy').textContent=`We found ${r.buys} token buys, none with a finished 6h window on a CoinGecko-tracked pool.`; return }
+    const f=r.fomo_buys, tax=r.fomo_tax_usd;
+    $('#rline').innerHTML = f? `You bought right after a pump <span class="h">${f} of ${r.priced_buys}</span> times.` : `<span class="c">Zero FOMO buys</span> in your last ${r.priced_buys}.`;
+    $('#rwhy').innerHTML = f? `${r.fomo_cheaper6h} of those ${f} were cheaper six hours later. Compared with buying the same amount 6h later, on $${r.fomo_usd.toFixed(2)} of FOMO buys:` : 'You did not chase 15%+ pumps in this window. Keep it that way.';
+    if(f) $('#taxbox').innerHTML=`<div class="lbl">${tax>=0?'FOMO tax paid':'Waiting would have cost'}</div><b style="color:${tax>=0?'var(--verm)':'var(--green)'}">$${Math.abs(tax).toFixed(2)}</b>`;
+    $('#rbuys').innerHTML=r.list.filter(b=>b.fwd6h!==null).slice(0,8).map(b=>`<div class="buy">${img(b.image)}<span><b>${esc(b.symbol)}</b> · ${new Date(b.ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span><span class="usd">$${b.usd.toFixed(b.usd<10?2:0)}</span><span class="tag ${b.fomo?'':'calm'}">${b.fomo?'after '+pctf(b.pump6h,0):'calm buy'}</span><span style="color:${b.fwd6h<0?'var(--green)':'var(--ochre)'}">6h ${pctf(b.fwd6h,0)}</span></div>`).join('');
+  }catch(e){ $('#rline').textContent='Could not read this wallet.'; $('#rwhy').textContent=e.message }
+}
+$('#mineBtn').onclick=async()=>{ const v=$('#mint').value.trim(); const addr = wallet || (v.length>=32? v : await connect()); if(addr) record(addr) };
+
+$('#f').onsubmit=e=>{e.preventDefault();check($('#mint').value)};
+loadHot();
+{ const boot=PATH_MINT||(location.hash.length>30?location.hash.slice(1):''); if(boot){ $('#mint').value=boot; check(boot) } }
+addEventListener('resize',()=>state&&drawChart());
+</script>
+<script>
+/* ---------- explainer plates: small engravings in the hero's hand (parallel ink lines, one vermilion crest) ----------
+   static inline SVG, built once. self-contained: nothing here touches the app state above. */
+(function(){
+  const INK='#16140f',VERM='#b8361b',BLUE='#2c4766',PAP='#f6f3ec';
+  const g=(x,c,s)=>Math.exp(-Math.pow((x-c)/s,2)), ss=v=>{v=v<0?0:v>1?1:v;return v*v*(3-2*v)}, f=n=>n.toFixed(1);
+  // a sea of N lines under the profile p(x). returns the svg and the top line, so marks can sit on the water
+  function sea(W,H,o){
+    const N=o.n||22,S=o.steps||110,base=H*(o.base||.86),amp=H*(o.amp||.6),fan=H*(o.fan||.1),c=o.crest,lean=o.lean||0,pts=[];
+    const X=(x,u)=>W*x+(c==null?0:g(x,c,.05)*lean*(1-u));
+    const Y=(x,u)=>{const p=Math.max(0,o.p(x)),calm=1-.8*Math.min(1,p);
+      return base+u*fan-amp*p*(1-u*.86)+((1.1+u*1.5)*Math.sin(x*8+u*2)+(.7+u*1.7)*Math.sin(x*29+u*2.6)+(.4+u*.9)*Math.sin(x*67+u*4.2+1))*calm};
+    let s='';
+    for(let k=0;k<N;k++){const u=Math.pow(k/(N-1),1.35),row=[];for(let i=0;i<=S;i++)row.push([X(i/S,u),Y(i/S,u)]);pts.push(row);
+      const path=(a,b)=>'M'+row.slice(a,b+1).map(q=>f(q[0])+' '+f(q[1])).join('L');
+      const w=k===0?1.6:(.95-u*.45),op=k===0?.96:(.82-u*.5);
+      const hot=o.hot&&k<2?[Math.round(o.hot[0]*S),Math.round(o.hot[1]*S)]:null;
+      if(hot){ if(hot[0]>0)s+=`<path d="${path(0,hot[0])}" stroke="${INK}" stroke-width="${f(w)}" opacity="${f(op)}"/>`;
+        s+=`<path d="${path(hot[0],hot[1])}" stroke="${VERM}" stroke-width="${f(w)}" opacity="${k?'.8':'1'}"/>`;
+        if(hot[1]<S)s+=`<path d="${path(hot[1],S)}" stroke="${INK}" stroke-width="${f(w)}" opacity="${f(op)}"/>`}
+      else s+=`<path d="${path(0,S)}" stroke="${INK}" stroke-width="${f(w)}" opacity="${f(op)}"/>`}
+    // cross hatching in the lee of the crest
+    if(c!=null){const ci=Math.round(c*S),km=Math.floor(N*.62),span=Math.round(S*.2);let d='';
+      for(let k=2;k<km;k+=2){const reach=span*(1-k/km);for(let i=ci+2+(k%4?1:0);i<ci+reach&&i<S-1;i+=2){const a=pts[k][i],b=pts[k+2][i-1];d+=`M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`}}
+      s+=`<path d="${d}" stroke="${INK}" stroke-width=".55" opacity=".5"/>`}
+    return {s,X:x=>X(x,0),Y:x=>Y(x,0)};
+  }
+  const rays=(x,y,R,n)=>{let d='';for(let i=0;i<(n||13);i++){const a=-2.5+i*.2,r=R*(.55+.45*Math.abs(Math.sin(i*2.4)))+(i%3)*3;d+=`M${f(x+Math.cos(a)*5)} ${f(y+Math.sin(a)*5)}L${f(x+Math.cos(a)*(5+r))} ${f(y+Math.sin(a)*(5+r))}`}
+    return `<path d="${d}" stroke="${VERM}" stroke-width=".85" opacity=".75"/>`};
+  const gull=(x,y,s)=>`<path d="M${f(x-s)} ${f(y-s*.5)}Q${f(x-s*.45)} ${f(y-s*.7)} ${f(x)} ${f(y)}Q${f(x+s*.45)} ${f(y-s*.7)} ${f(x+s)} ${f(y-s*.5)}" stroke="${INK}" stroke-width="1" opacity=".8"/>`;
+  const cloud=(x,y,rows)=>{let d='';rows.forEach((r,i)=>{d+=`M${f(x+r[0])} ${f(y-i*2.8)}H${f(x+r[1])}`});return `<path d="${d}" stroke="${INK}" stroke-width=".65" opacity=".5"/>`};
+  const C1=[[0,96],[4,92],[10,88],[14,60],[18,56],[24,50],[30,44],[36,36]],C2=[[0,70],[3,66],[8,62],[12,40],[16,34],[22,28]];
+  const txt=(x,y,t,col,size,anchor)=>`<text x="${f(x)}" y="${f(y)}" fill="${col||INK}" stroke="none" font-family="Newsreader,Georgia,serif" font-style="italic" font-size="${size||19}" text-anchor="${anchor||'middle'}">${t}</text>`;
+  const put=(id,html)=>{const el=document.getElementById(id);if(el)el.innerHTML=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${html}</g>`};
+  const pump=(c,lo)=>x=>lo+.035*Math.sin(x*9)+.03*Math.sin(x*4+1)+(.9-lo)*g(x,c,.1)*(x<c?1:1.18);
+
+  // FIG. 3: the usual entry. bought at the crest, lower six hours on
+  {const W=560,H=320,c=.4,p=x=>.13+.03*Math.sin(x*9)+.025*Math.sin(x*4+1)+.74*g(x,c,.1)*(x<c?1:1.15)+.2*ss((x-c)/.16)*(1-.25*ss((x-.7)/.3));
+    const w=sea(W,H,{p,crest:c,lean:14,n:26,hot:[.22,c+.005],base:.88,amp:.66,fan:.09});
+    const ax=w.X(c),ay=w.Y(c),bx=w.X(.76),by=w.Y(.76);
+    put('xfig3',cloud(40,62,C1)+cloud(402,44,C2)+gull(150,96,7)+gull(176,112,5)+gull(486,128,6)+w.s+rays(ax,ay,17)
+      +`<path d="M${f(ax+12)} ${f(ay)}H${f(bx)}" stroke="${INK}" stroke-width=".8" stroke-dasharray="2 4" opacity=".8"/>`
+      +`<path d="M${f(bx)} ${f(ay+3)}V${f(by-9)}M${f(bx-4)} ${f(by-15)}L${f(bx)} ${f(by-8)}L${f(bx+4)} ${f(by-15)}" stroke="${INK}" stroke-width="1"/>`
+      +`<circle cx="${f(ax)}" cy="${f(ay)}" r="4.2" fill="${VERM}" stroke="${PAP}" stroke-width="1.2"/>`
+      +`<circle cx="${f(bx)}" cy="${f(by)}" r="4.2" fill="${PAP}" stroke="${INK}" stroke-width="1.4"/>`
+      +txt(ax-16,ay-22,'a',VERM,26)+txt(bx+16,by-22,'b',INK,26));}
+
+  // FIG. 4: a token goes in
+  {const W=360,H=240,p=x=>.2+.05*Math.sin(x*7+.5)+.04*Math.sin(x*3+1);
+    const w=sea(W,H,{p,n:18,base:.9,amp:.5,fan:.1}),cx=180,cy=72,r=33,sy=w.Y(.5);
+    let hatch='';for(let y=-r+4;y<r;y+=3.4){const half=Math.sqrt(r*r-y*y),t=(y+r)/(2*r);hatch+=`M${f(cx+half*(1-1.7*t))} ${f(cy+y)}H${f(cx+half-2)}`}
+    let rip='';[[15,2.6,.9],[29,4.6,.6],[45,6.6,.35]].forEach(q=>{rip+=`<ellipse cx="${cx}" cy="${f(sy+2)}" rx="${q[0]}" ry="${q[1]}" stroke="${INK}" stroke-width=".9" opacity="${q[2]}" fill="${q[0]<20?PAP:'none'}"/>`});
+    put('xfig4',gull(70,58,6)+gull(92,72,4.5)+cloud(250,48,C2)+w.s+rip
+      +`<path d="M${cx} ${f(cy+r+8)}V${f(sy-6)}" stroke="${INK}" stroke-width=".8" stroke-dasharray="2 4"/>`
+      +`<path d="M${cx-14} ${cy-r-20}v10M${cx} ${cy-r-26}v15M${cx+14} ${cy-r-20}v10" stroke="${INK}" stroke-width=".8" opacity=".7"/>`
+      +`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${PAP}" stroke="${INK}" stroke-width="1.4"/><path d="${hatch}" stroke="${INK}" stroke-width=".6" opacity=".7"/>`
+      +`<circle cx="${cx}" cy="${cy}" r="${r-7}" fill="${PAP}" stroke="${INK}" stroke-width=".8"/>`
+      +`<path d="M${cx-15} ${cy+2}c5-1.4 8 1.4 13 0s8-1.4 16 .2M${cx-11} ${cy+9}c4-1.2 7 1.2 11 0s7-1.2 11 .2" stroke="${INK}" stroke-width="1"/>`
+      +`<path d="M${cx-9} ${cy-4}a9 9 0 0 1 18 0" stroke="${VERM}" stroke-width="1.3"/><path d="M${cx} ${cy-18}v3.4M${cx-11} ${cy-14.5}l2.2 2.4M${cx+11} ${cy-14.5}l-2.2 2.4" stroke="${VERM}" stroke-width="1"/>`);}
+
+  // FIG. 5: six hours of heat
+  {const W=360,H=240,c=.68,w=sea(W,H,{p:pump(c,.14),crest:c,lean:10,n:20,hot:[.4,c+.005],base:.9,amp:.62,fan:.09});
+    const x0=w.X(.4),x1=w.X(c),y1=w.Y(c),y0=w.Y(.4),by=30;
+    put('xfig5',cloud(22,70,C2)+gull(96,92,5.5)+w.s+rays(x1,y1,13,11)
+      +`<path d="M${f(x0)} ${by-5}v10M${f(x1)} ${by-5}v10M${f(x0)} ${by}H${f(x1)}" stroke="${INK}" stroke-width="1"/>`
+      +`<path d="M${f(x0)} ${by+10}V${f(y0-8)}M${f(x1)} ${by+10}V${f(y1-24)}" stroke="${INK}" stroke-width=".7" stroke-dasharray="2 4" opacity=".8"/>`
+      +`<circle cx="${f(x1)}" cy="${f(y1)}" r="3.6" fill="${VERM}" stroke="${PAP}" stroke-width="1.1"/>`
+      +txt((x0+x1)/2,by-8,'six hours',INK,17)+txt(x1+16,y1-4,'+15%',VERM,19,'start'));}
+
+  // FIG. 6: where the order waits
+  {const W=360,H=240,c=.25,tx=.68,p=x=>.3+.035*Math.sin(x*9)+.58*g(x,c,.1)*(x<c?1:1.15)-.13*g(x,tx,.16);
+    const w=sea(W,H,{p,crest:c,lean:9,n:20,hot:[.06,c+.005],base:.9,amp:.62,fan:.09});
+    const nx=w.X(c),ny=w.Y(c),bx=w.X(tx),by=w.Y(tx);
+    const boat=`<clipPath id="xclip"><rect x="-40" y="-80" width="80" height="80.6"/></clipPath><g transform="translate(${f(bx)} ${f(by+.6)}) scale(1.12)" clip-path="url(#xclip)" stroke="${INK}">`
+      +`<path d="M11 -63Q-10.3 -45.9 -23 -21.6L11 -23.4Z" fill="${PAP}" stroke-width="1"/><path d="M16.6 -63Q-4.7 -45.9 -17.4 -21.3M22.2 -63Q.9 -45.9 -11.8 -21M27.8 -63Q6.5 -45.9 -6.2 -20.7" stroke-width=".5" opacity=".7" clip-path="url(#xsail)"/>`
+      +`<path d="M11 -3V-68" stroke-width="1.5"/><path d="M11 -22L-24.5 -20.3" stroke-width="1.25"/><path d="M11 -64L27.6 -11.4" stroke-width=".55"/><path d="M11 -68l11 2.6l-11 .9Z" fill="${INK}" stroke-width=".8"/>`
+      +`<path d="M-16 -4.3L-15.5 -12.3Q-15.2 -15 -13 -14.9Q-11 -14.7 -10.8 -12.3L-10.2 -4.3Z" fill="${INK}" stroke-width="1"/><circle cx="-12.3" cy="-17.3" r="2.2" fill="${PAP}" stroke-width=".9"/><path d="M-15.2 -17.6L-8.7 -17.8" stroke-width="1"/>`
+      +`<path d="M-21.9 5L-25.4 -8C-10 -5 9 -5.6 27.8 -11.5Q26.2 -4 18 5Z" fill="${PAP}" stroke-width="1.15"/><path d="M-24.9 -6.1C-10 -3.2 9 -3.8 27 -9.3M-24.3 -3.9C-10 -1.2 8 -1.8 25.6 -6.6" stroke-width=".5" opacity=".8"/>`
+      +`<path d="M-27 -7.6L-18 -10.8" stroke-width="1.15"/></g>`;
+    put('xfig6',`<clipPath id="xsail"><path d="M11 -63Q-10.3 -45.9 -23 -21.6L11 -23.4Z"/></clipPath>`+cloud(250,40,C2)+gull(176,74,5.5)+gull(196,88,4)
+      +`<path d="M${f(nx+26)} ${f(ny+6)}V${f(by-7)}M${f(nx+22)} ${f(by-13)}l4 7l4 -7" stroke="${INK}" stroke-width=".9"/>`
+      +boat+w.s+`<path d="M${f(nx+14)} ${f(by)}H${f(bx-36)}M${f(bx+36)} ${f(by)}H${W-12}" stroke="${BLUE}" stroke-width="1.3" stroke-dasharray="5 4"/>`+rays(nx,ny,11,10)
+      +`<circle cx="${f(nx)}" cy="${f(ny)}" r="3.6" fill="${VERM}" stroke="${PAP}" stroke-width="1.1"/>`
+      +txt(nx+18,ny-8,'now',VERM,19,'start')+txt(W-14,by-30,'limit, −8%',BLUE,18,'end'));}
+})();
+
+/* explainer navigation: smooth scroll to the section, back to the input, and a second door to the FOMO record */
+(function(){
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, how=document.getElementById('how-it-works');
+  document.querySelectorAll('[data-xgo]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();how.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'})}));
+  const top=document.getElementById('xtop'), inp=document.getElementById('mint');
+  if(top)top.addEventListener('click',()=>{document.getElementById('f').scrollIntoView({behavior:calm?'auto':'smooth',block:'center'});inp.focus({preventScroll:true})});
+  const mine=document.getElementById('xmine');
+  if(mine)mine.addEventListener('click',()=>document.getElementById('mineBtn').click());
+})();
+</script>
+<script>
+/* ---------- motion: plates draw themselves as they arrive, numbers count, the page answers the scroll ----------
+   self-contained. it reads the app only through the DOM (classes, observers) and never calls into it.
+   order matters for safety: everything is tagged first and html.m-js, the one class that arms the hidden states,
+   is set last. if anything throws on the way, nothing is ever hidden. reduced motion: this block does nothing at all. */
+(function(){
+  'use strict';
+  var root=document.documentElement, calm=matchMedia('(prefers-reduced-motion:reduce)');
+  if(calm.matches||!('IntersectionObserver' in window)||!window.requestAnimationFrame||!window.MutationObserver)return;
+  try{motion()}catch(e){root.classList.remove('m-js');if(window.console)console.warn('motion off:',e)}
+
+  function motion(){
+    const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>[].slice.call((r||document).querySelectorAll(s));
+    const clamp=(v,a,b)=>v<a?a:v>b?b:v, easeOut=k=>1-Math.pow(1-k,3), easeIO=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    const NS='http://www.w3.org/2000/svg';
+    let vh=innerHeight, vw=innerWidth;
+
+    /* one rAF clock for the few things css cannot do (text that counts, a dot that follows the water) */
+    const tweens=[];let tweenRaf=0;
+    function tween(dur,fn,delay,ease,done){tweens.push({t0:0,dur,fn,delay:delay||0,ease:ease||easeOut,done});if(!tweenRaf)tweenRaf=requestAnimationFrame(tick)}
+    function tick(now){tweenRaf=0;
+      for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];if(!w.t0)w.t0=now;const k=(now-w.t0-w.delay)/w.dur;if(k<0)continue;
+        if(k>=1){tweens.splice(i,1);w.fn(1);w.done&&w.done()}else w.fn(w.ease(k))}
+      if(tweens.length)tweenRaf=requestAnimationFrame(tick)}
+    function countUp(el,dur,delay){
+      const txt=el.textContent,m=txt.match(/^([^\d]*)(\d+(?:\.(\d+))?)(.*)$/);if(!m||/^[\d,.]/.test(m[4]))return;
+      const end=parseFloat(m[2]),dec=(m[3]||'').length;let last='';
+      const put=v=>{const s=m[1]+v.toFixed(dec)+m[4];if(s!==last){last=s;el.textContent=s}};
+      el.setAttribute('aria-label',txt);put(0);
+      tween(dur,k=>put(end*k),delay,easeOut,()=>{el.textContent=txt;el.removeAttribute('aria-label')})}
+
+    /* ---- reveal on arrival. the observer's root reaches far above the viewport, so anything the reader jumps past
+       still counts as arrived and is never left blank. every trigger fires once. ---- */
+    function reveal(el,d){
+      if(el._own){el._go(d);return} // plates and charts run their own timeline
+      if(el._lag)d+=el._lag();
+      el.style.setProperty('--d',d+'ms');el.classList.add('in');
+      if(el._go)el._go(d);
+      if(!el._keep)setTimeout(()=>{el.classList.remove('m-r','m-rule','m-rt','in');el.style.removeProperty('--d')},d+2200)}
+    function watcher(margin,step){
+      const io=new IntersectionObserver(es=>{
+        const hit=es.filter(e=>e.isIntersecting);if(!hit.length)return;
+        hit.sort((a,b)=>a.target.compareDocumentPosition(b.target)&4?-1:1);
+        let n=0;hit.forEach(e=>{io.unobserve(e.target);reveal(e.target,e.boundingClientRect.bottom<0?0:Math.min(n++,6)*step)})
+      },{rootMargin:'100000px 0px '+margin+' 0px',threshold:0});
+      return io}
+    const copyIO=watcher('-9%',80), plateIO=watcher('-20%',260);
+
+    // copy. whatever is already on screen when this runs has been seen, so it is left alone
+    const seen=el=>el.getBoundingClientRect().top<vh;
+    const ex=$('#how-it-works');if(!ex)return;
+    const copy=$$('.sechead,.xh2,.xp,.xstep>.lbl,.xstep>h3,.xstep>p,.xalso,.xnums>div,.xlink,.xq details,.xbtns,.xnums,.xq,.xcta',ex).filter(el=>!seen(el));
+    copy.forEach(el=>{
+      if(el.matches('.sechead'))el.classList.add('m-rule');
+      else if(el.matches('.xnums,.xq,.xcta'))el.classList.add('m-rt');
+      else el.classList.add('m-r');
+      if(el.matches('.xnums>div')){const b=$('b',el);if(b)el._go=d=>countUp(b,1500,d+150)}
+      copyIO.observe(el)});
+
+    /* ---- plates ---- */
+    const mk=(tag,at)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);return e};
+    const wrap=(els,cls)=>{const w=mk('g',{class:cls});els[0].parentNode.insertBefore(w,els[0]);els.forEach(e=>w.appendChild(e));return w};
+    const at=(el,cls,d,t)=>{cls.split(' ').forEach(c=>el.classList.add(c));el.style.setProperty('--d',Math.round(d)+'ms');if(t)el.style.setProperty('--t',Math.round(t)+'ms');
+      const o=el.getAttribute('opacity');if(o)el.style.setProperty('--o',o)};
+    const nums=d=>(d.match(/-?\d*\.?\d+/g)||[]).map(Number);
+    function prepPlate(svg){
+      const g=svg.firstElementChild;if(!g||!g.children.length)return null;
+      const id=svg.id,plan={end:0,play:null};
+      // fig. 4: the coin (with its speed lines) becomes one group that can fall, clipped at the waterline
+      if(id==='xfig4'){const c=$('circle',g),rip=$$('ellipse',g),all=[].slice.call(g.children),i=all.indexOf(c);
+        if(c&&rip.length&&i>1){const sy=+rip[0].getAttribute('cy'),cy=+c.getAttribute('cy'),r=+c.getAttribute('r'),cx=+c.getAttribute('cx');
+          const coin=wrap(all.slice(i-1),'m-coin'),clip=wrap([coin],'m-coinclip');
+          const cp=mk('clipPath',{id:'mcoinclip'});cp.appendChild(mk('rect',{x:-20,y:-300,width:400,height:300+sy}));g.insertBefore(cp,clip);
+          clip.setAttribute('clip-path','url(#mcoinclip)');coin.style.setProperty('--dy',Math.round(sy-(cy-r-26)+6)+'px');
+          rip.forEach((e,k)=>{e.classList.add('rip');e.style.setProperty('--d',(560+k*150)+'ms');e.style.setProperty('--o',e.getAttribute('opacity')||1)});
+          g.appendChild(mk('path',{class:'m-splash',d:`M${cx-9} ${sy-3}l-6 -10M${cx} ${sy-5}v-13M${cx+9} ${sy-3}l6 -10M${cx-20} ${sy-1}l-7 -5M${cx+20} ${sy-1}l7 -5`,stroke:'#16140f','stroke-width':'.9'}))}}
+      // fig. 6: the boat gets a wrapper so it can bob without losing its own transform
+      if(id==='xfig6'){const b=[].slice.call(g.children).filter(e=>e.tagName==='g'&&e.hasAttribute('clip-path'))[0];if(b)wrap([b],'m-boat')}
+      // sort the marks
+      const kids=[].slice.call(g.children),rows=[],sky=[],late=[];let hatch=[],rays=[];
+      kids.forEach(el=>{const tag=el.tagName.toLowerCase();
+        if(tag==='clippath'||el.classList.contains('rip')||el.classList.contains('m-splash'))return;
+        if(tag!=='path'){late.push(el);return}
+        const d=el.getAttribute('d')||'',sw=el.getAttribute('stroke-width'),multi=d.indexOf('M',1)>0;
+        if(el.hasAttribute('stroke-dasharray')){late.push(el);return}
+        if(multi&&sw==='.55'){hatch.push(el);return}
+        if(multi&&sw==='.65'){sky.push(el);return}
+        if(multi&&sw==='.85'){rays.push(el);return}
+        if(!multi&&d.indexOf('Q')>0){sky.push(el);return}
+        if(!multi&&/^M[-\d. ]+(L[-\d. ]+){4,}$/.test(d)){if(parseFloat(d.slice(1))<1.5||!rows.length)rows.push([]);rows[rows.length-1].push(el);return}
+        late.push(el)});
+      // the sea, line by line, top first. a line cut into ink and vermilion pieces is drawn as one stroke
+      const T=850;
+      rows.forEach((row,k)=>{const base=60+k*26,len=row.map(p=>p.getAttribute('d').split('L').length),sum=len.reduce((a,b)=>a+b,0);let acc=0;
+        row.forEach((p,i)=>{p.setAttribute('pathLength','1');
+          if(row.length===1)at(p,'s',base,T);else{at(p,'s lin',base+T*acc/sum,T*len[i]/sum);acc+=len[i]}})});
+      const seaEnd=60+Math.max(0,rows.length-1)*26+T;
+      sky.forEach((p,i)=>{if(p.getAttribute('d').indexOf('Q')>0){p.setAttribute('pathLength','1');at(p,'s',420+i*130,520)}
+        else{at(p,'h',160+i*150,950);p.style.setProperty('--l','100');p.style.setProperty('--g','200')}});
+      hatch.forEach(p=>{at(p,'h',seaEnd-500,650);p.style.setProperty('--l','12');p.style.setProperty('--g','24')});
+      rays.forEach(p=>{at(p,'h',seaEnd-120,480);p.style.setProperty('--l','40');p.style.setProperty('--g','80')});
+      if(sky.length)svg._sky=wrap(sky,'m-sky');
+      // then the instruments: arrows and brackets are drawn, dashed rules and the boat fade in, dots are pressed, lettering last
+      let tM=seaEnd+40;const marks={dash:[],solid:[],dot:[],text:[]};
+      late.forEach(el=>{const tag=el.tagName.toLowerCase();
+        if(tag==='g'){at(el,'f',el.classList.contains('m-boat')?seaEnd-350:seaEnd-150);return}
+        if(tag==='text'){at(el,'t',tM+60);marks.text.push(el);tM+=90;return}
+        if(tag==='circle'||tag==='ellipse'){at(el,'p',tM);marks.dot.push(el);tM+=120;return}
+        if(el.hasAttribute('stroke-dasharray')){at(el,'f',tM);marks.dash.push(el);tM+=120;return}
+        // a solid mark with several strokes is split so each stroke can be drawn along its own length
+        const parts=el.getAttribute('d').split(/(?=M)/),grp=[];
+        parts.forEach((d,i)=>{const p=i?el.cloneNode(false):el;p.setAttribute('d',d);p.setAttribute('pathLength','1');if(i)el.parentNode.insertBefore(p,grp[i-1].nextSibling);grp.push(p);at(p,'s',tM+i*90,380)});
+        marks.solid.push(grp);tM+=140});
+      plan.end=tM+700;
+      if(id==='xfig3'&&marks.dot.length===2&&marks.text.length===2&&rows.length){
+        // a to b: the dot leaves the crest and rides the water down. the drop is measured only once it has landed
+        const a=marks.dot[0],b=marks.dot[1],ax=+a.getAttribute('cx'),ay=+a.getAttribute('cy'),bx=+b.getAttribute('cx'),by=+b.getAttribute('cy');
+        const pts=[[ax,ay]];rows[0].forEach(p=>{const n=nums(p.getAttribute('d'));for(let i=0;i+1<n.length;i+=2)if(n[i]>ax+1&&n[i]<bx-1)pts.push([n[i],n[i+1]])});pts.push([bx,by]);
+        const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+        const tA=seaEnd+40,tPlay=tA+480,RUN=1350,tLand=tPlay+RUN;
+        at(a,'p',tA);at(marks.text[0],'t',tA+140);
+        marks.dash.forEach(e=>at(e,'f',tPlay+200));
+        at(b,'p',tLand-60);at(marks.text[1],'t',tLand+260);
+        marks.solid.forEach(grp=>grp.forEach((p,i)=>at(p,'s',tLand+80+i*300,i?260:420)));
+        const dot=mk('circle',{r:'3.7',fill:'#b8361b',stroke:'#f6f3ec','stroke-width':'1.1'});dot.style.opacity='0';b.parentNode.insertBefore(dot,b.nextSibling);
+        plan.play=()=>{let j=1;
+          tween(RUN,k=>{const s=k*cum[cum.length-1];while(j<cum.length-1&&cum[j]<s)j++;const u=(s-cum[j-1])/((cum[j]-cum[j-1])||1);
+            dot.setAttribute('transform','translate('+(pts[j-1][0]+(pts[j][0]-pts[j-1][0])*u).toFixed(2)+' '+(pts[j-1][1]+(pts[j][1]-pts[j-1][1])*u).toFixed(2)+')');dot.style.opacity='1'},tPlay,easeIO,
+            ()=>tween(450,k=>{dot.style.opacity=String(1-k)},120,null,()=>dot.remove()))};
+        plan.end=tLand+1200}
+      if(id==='xfig4'&&$('.m-coin',g)){const tPlay=tM+450;plan.play=()=>setTimeout(()=>svg.classList.add('play'),tPlay);plan.end=tPlay+3000}
+      svg.classList.add('m-pl');
+      return plan}
+
+    const live=[];
+    $$('svg[id^="xfig"]',ex).forEach(svg=>{
+      const plan=prepPlate(svg);if(!plan)return;
+      const fig=svg.closest('figure');
+      if(fig){if(!seen(fig))fig.classList.add('m-fr');fig.style.setProperty('--dc',Math.round(plan.end-900)+'ms');live.push(fig);fig._sky=svg._sky}
+      svg._own=true;
+      svg._go=d=>setTimeout(()=>{svg.classList.add('in');fig&&fig.classList.add('in');plan.play&&plan.play();setTimeout(()=>svg.classList.add('done'),plan.end+300)},d);
+      plateIO.observe(svg)});
+    // fig. 7 and 8 are plain html: bars slide out of the axis, their figures count along, the weeks rise one after another
+    const bars=$('.xbars',ex),weeks=$('.xweeks',ex);
+    if(bars){const fig=bars.closest('figure');if(fig&&!seen(fig)){fig.classList.add('m-fr');fig.style.setProperty('--dc','1500ms')}
+      if(fig)live.push(fig);
+      bars.classList.add('m-bars');bars._own=true;
+      bars._go=d=>setTimeout(()=>{bars.classList.add('in');fig&&fig.classList.add('in');$$('.xbar .t b',bars).forEach((b,i)=>countUp(b,1400,i*280));
+        setTimeout(()=>bars.classList.remove('m-bars','in'),3600)},d);
+      plateIO.observe(bars)}
+    if(weeks){weeks.classList.add('m-wk');weeks._own=true;
+      weeks._go=d=>setTimeout(()=>{weeks.classList.add('in');setTimeout(()=>weeks.classList.remove('m-wk','in'),3400)},d);
+      plateIO.observe(weeks)}
+
+    /* ---- questions: open and close with a slide. the answer is clipped and slides out from under its question while
+       everything below is moved with a transform (FLIP), so no height is animated ---- */
+    (function(){
+      const xq=$('.xq',ex);if(!xq||!xq.animate)return;
+      const items=$$('details',xq),tail=$$('.xcta,footer');let busy=false;
+      items.forEach((d,n)=>{const p=$('p',d),sum=$('summary',d);if(!p||!sum)return;
+        const w=document.createElement('div');w.className='m-ans';p.parentNode.insertBefore(w,p);w.appendChild(p);
+        sum.addEventListener('click',e=>{
+          if(calm.matches)return;e.preventDefault();if(busy)return;busy=true;
+          const after=items.slice(n+1).concat(tail),opening=!d.open,tops=()=>after.map(x=>x.getBoundingClientRect().top);
+          const opt={duration:opening?480:360,easing:'cubic-bezier(.3,.7,.2,1)',fill:'both'};let anims,h;
+          if(opening){const a=tops();d.open=true;const b=tops();h=w.offsetHeight;
+            anims=after.map((x,i)=>x.animate([{transform:'translateY('+(a[i]-b[i])+'px)'},{transform:'translateY(0)'}],opt));
+            anims.push(p.animate([{transform:'translateY('+(-h)+'px)',opacity:.3},{transform:'translateY(0)',opacity:1}],opt))}
+          else{const a=tops();h=w.offsetHeight;d.open=false;const b=tops();d.open=true;d.classList.add('m-closing');
+            anims=after.map((x,i)=>x.animate([{transform:'translateY(0)'},{transform:'translateY('+(b[i]-a[i])+'px)'}],opt));
+            anims.push(p.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY('+(-h)+'px)',opacity:.3}],opt))}
+          let fin=false;const end=()=>{if(fin)return;fin=true;if(!opening){d.open=false;d.classList.remove('m-closing')}anims.forEach(x=>x.cancel());busy=false};
+          anims[anims.length-1].onfinish=end;setTimeout(end,opt.duration+250)})})
+    })();
+
+    /* ---- the reading arrives. render() is watched, not wrapped: when the verdict text changes the panel is held back,
+       and released once it is actually on screen (check() scrolls to it a moment later) ---- */
+    (function(){
+      const res=$('#result'),word=$('#word'),tok=$('#tok');if(!res||!word||!tok)return;
+      [['#result>.sechead',0],['#tok',80],['#word',170],['#why',430],['#nums',600],['#share',720],['.order',380]].forEach(q=>{const el=$(q[0]);if(el){el.classList.add('m-a');el.style.setProperty('--d',q[1]+'ms')}});
+      let key='',timer=0,cleanup=0,due=0;
+      // the chart and the small print sit lower: if they share the screen with the verdict they wait for it
+      const lower=[$('.chart',res),$('#foot')].filter(Boolean);lower.forEach(el=>{el._keep=true;el._lag=()=>Math.round(clamp((due||performance.now()+900)-performance.now(),0,1600))});
+      const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))go()},{rootMargin:'0px 0px -22% 0px'});
+      function go(){
+        if(!res.classList.contains('m-wait'))return;
+        io.disconnect();clearTimeout(timer);clearTimeout(cleanup);
+        res.classList.remove('m-wait');res.classList.add('m-go');due=performance.now()+900;
+        $$('#nums b',res).forEach((b,i)=>countUp(b,1100,760+i*90));
+        cleanup=setTimeout(()=>res.classList.remove('m-go'),3200)}
+      new MutationObserver(()=>{
+        const k=tok.textContent+'|'+word.textContent;if(!word.textContent||k===key)return;key=k; // a re-render of the same reading (wallet connect) is not an arrival
+        clearTimeout(cleanup);due=0;res.classList.remove('m-go');res.classList.add('m-wait');
+        lower.forEach(el=>{copyIO.unobserve(el);el.classList.remove('in');el.classList.add('m-r');copyIO.observe(el)});
+        io.disconnect();io.observe($('.sechead',res));clearTimeout(timer);timer=setTimeout(go,2800);
+      }).observe(word,{childList:true,characterData:true,subtree:true});
+    })();
+
+    /* ---- scroll-linked: the sounding line, the hero sea lagging behind the page, plates and their skies drifting a little.
+       one passive listener, one rAF, rects are read first and only transforms are written ---- */
+    const line=document.createElement('div');line.className='m-line';line.setAttribute('aria-hidden','true');
+    const ink=document.createElement('i'),bob=document.createElement('b');line.appendChild(ink);line.appendChild(bob);
+    const stops=$$('#result,#record,.xprob,.xsteps,#evidence,.xfaq,.xcta').map(el=>{const s=document.createElement('s');line.appendChild(s);return [el,s]});
+    document.body.appendChild(line);
+    const hero=$('.hero'),plate=$('.plate'),canShift=!!(window.CSS&&CSS.supports&&CSS.supports('translate','1px'));
+    let docH=1,vert=false,lineLen=0,heroOn=true,queued=false,dirty=true;const onScreen=new Set();
+    const liveIO=new IntersectionObserver(es=>{es.forEach(e=>{
+      if(e.target===hero)heroOn=e.isIntersecting;
+      else{e.target.classList.toggle('live',e.isIntersecting);if(e.isIntersecting)onScreen.add(e.target);else onScreen.delete(e.target)}});ask()},{rootMargin:'12% 0px 12% 0px'});
+    if(hero&&plate)liveIO.observe(hero);
+    live.forEach(f=>liveIO.observe(f));
+    function measure(){ // layout facts, refreshed only when the page changes size
+      vh=innerHeight;vw=innerWidth;docH=Math.max(1,root.scrollHeight-vh);vert=vw>=1320;lineLen=vh*.46;
+      const y=window.pageYOffset,tops=stops.map(q=>q[0].offsetParent?q[0].getBoundingClientRect().top+y:-1);
+      line.classList.toggle('v',vert);
+      stops.forEach((q,i)=>{q[1].style.display=tops[i]<0||!vert?'none':'';if(tops[i]>=0)q[1].style.top=(clamp(tops[i]/docH,0,1)*100).toFixed(2)+'%'})}
+    function frame(){queued=false;
+      if(calm.matches){line.classList.remove('on');if(plate)plate.style.transform='';return} // asked for calm after load: stand still
+      if(dirty){dirty=false;measure()}
+      const y=window.pageYOffset,p=clamp(y/docH,0,1),rects=[];
+      onScreen.forEach(f=>rects.push([f,f.getBoundingClientRect()]));
+      ink.style.transform=vert?'scaleY('+p.toFixed(4)+')':'scaleX('+p.toFixed(4)+')';
+      bob.style.transform=vert?'translate3d(0,'+(p*lineLen).toFixed(1)+'px,0) rotate(45deg)':'translate3d('+(p*(vw-10)).toFixed(1)+'px,0,0)';
+      line.classList.toggle('on',y>vh*.3);
+      if(heroOn&&plate)plate.style.transform='translate3d(0,'+(y*(vw<=980?.07:.11)).toFixed(1)+'px,0)';
+      const amp=vw<=640?7:12;
+      rects.forEach(q=>{const f=q[0],r=q[1],rel=clamp((r.top-(f._off||0)+r.height/2-vh/2)/vh,-1,1),off=-rel*amp;
+        f._off=off;if(canShift)f.style.translate='0 '+off.toFixed(1)+'px';
+        // the sky inside a plate drifts against its sea. that repaints the svg, so phones skip it and keep the compositor-only shift
+        if(f._sky&&vw>640){const sx=(rel*7).toFixed(1),sy=(-rel*4).toFixed(1),key=sx+' '+sy;if(key!==f._skyKey){f._skyKey=key;f._sky.setAttribute('transform','translate('+key+')')}}})}
+    function ask(){if(!queued){queued=true;requestAnimationFrame(frame)}}
+    addEventListener('scroll',ask,{passive:true});
+    addEventListener('resize',()=>{dirty=true;ask()});
+    if(window.ResizeObserver)new ResizeObserver(()=>{dirty=true;ask()}).observe(document.body);
+    ask();
+
+    root.classList.add('m-js'); // armed
+  }
+})();
+</script>
+<script>
+(()=>{const cv=document.getElementById('fsea');if(!cv)return;const g=cv.getContext('2d');
+const INK='#16140f',PAPER='#f1ede4',VERM='#b8361b',RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fBoat(eg,x,y,s,rot,t,dir,sailing,surf){
+  // a small engraved catboat. local units: bow toward +x, waterline y=0, mast stepped well forward at x=MX.
+  // paint order back to front: sail, spars, rigging, the sitter, then the hull so its near side hides his legs.
+  const billow=Math.sin(t/640)*2+(sailing?3:0),a0=eg.globalAlpha;
+  const L=(w,a)=>{eg.lineWidth=w;eg.globalAlpha=a0*a};
+  const MX=11,TRUCK=-68,HEAD=-63,TKY=-23.4,CLX=-23,CLY=-21.6;
+  eg.save();
+  // nothing is inked below the sea's top line: clip to the sky side of the live surface, so the water itself cuts the hull
+  {eg.beginPath();eg.moveTo(x-52*s,surf(x-52*s)+.5);for(let xx=x-50*s;xx<=x+52*s;xx+=2)eg.lineTo(xx,surf(xx)+.5);eg.lineTo(x+52*s,y-95*s);eg.lineTo(x-52*s,y-95*s);eg.closePath();eg.clip()}
+  eg.translate(x,y+.8*s);eg.rotate(rot);eg.scale(s*dir,s);eg.strokeStyle=INK;eg.lineCap='round';eg.lineJoin='round';
+  // sail: luff on the mast, foot along the boom, the leech carries the roach and breathes with the wind
+  const r=2.8+billow*.9,qx=(MX+CLX)/2-.76*2*r,qy=(HEAD+CLY)/2-.65*2*r;
+  const sail=()=>{eg.beginPath();eg.moveTo(MX,HEAD);eg.quadraticCurveTo(qx,qy,CLX,CLY);eg.lineTo(MX,TKY);eg.closePath()};
+  eg.fillStyle=PAPER;L(1,1);sail();eg.fill();
+  // cloth seams run parallel to the leech, as on a real sail: the leech curve stepped toward the mast and cut by the luff
+  eg.save();sail();eg.clip();
+  for(let j=1;j<=5;j++){const d=j*5.6;L(.5,.8-j*.06);eg.beginPath();eg.moveTo(MX+d,HEAD);eg.quadraticCurveTo(qx+d,qy,CLX+d,CLY+d*.053);eg.stroke()}
+  eg.restore();L(1,1);sail();eg.stroke();
+  // mast, boom
+  L(1.5,1);eg.beginPath();eg.moveTo(MX,-3);eg.lineTo(MX,TRUCK);eg.stroke();
+  L(1.25,1);eg.beginPath();eg.moveTo(MX,-22);eg.lineTo(-24.5,-20.3);eg.stroke();
+  // forestay and mainsheet
+  L(.55,.9);eg.beginPath();eg.moveTo(MX,HEAD-1);eg.lineTo(27.6,-11.4);eg.moveTo(-18,-20.6);eg.quadraticCurveTo(-19.5,-14,-23.6,-8);eg.stroke();
+  // pennant, always streaming down the true wind (toward the crest side of the plate)
+  eg.fillStyle=INK;L(.8,1);eg.beginPath();eg.moveTo(MX,TRUCK);
+  for(let i=1;i<=5;i++)eg.lineTo(MX+dir*i*2.5,TRUCK+1.4+Math.sin(t/160-i*1.1)*1.7*(i/5));
+  eg.lineTo(MX,TRUCK+2.8);eg.closePath();eg.fill();eg.stroke();
+  // the one who waits: seated aft, a hand on the tiller
+  eg.save();eg.translate(0,-1.3);
+  L(1,1);eg.beginPath();eg.moveTo(-16,-3);eg.lineTo(-15.5,-11);eg.quadraticCurveTo(-15.2,-13.7,-13,-13.6);eg.quadraticCurveTo(-11,-13.4,-10.8,-11);eg.lineTo(-10.2,-3);eg.closePath();eg.fill();
+  L(2.1,1);eg.beginPath();eg.moveTo(-11.5,-6.2);eg.lineTo(-6.6,-7.4);eg.lineTo(-6,-3);eg.stroke();
+  L(1.3,1);eg.beginPath();eg.moveTo(-14.2,-11.8);eg.lineTo(-17.2,-8.6);eg.lineTo(-19.6,-9.2);eg.stroke();
+  eg.fillStyle=PAPER;L(.9,1);eg.beginPath();eg.arc(-12.3,-16,2.2,0,7);eg.fill();eg.stroke();
+  eg.fillStyle=INK;eg.beginPath();eg.arc(-12.3,-16.4,2.3,Math.PI,0);eg.closePath();eg.fill();
+  L(1,1);eg.beginPath();eg.moveTo(-15.2,-16.3);eg.lineTo(-8.7,-16.5);eg.stroke();
+  eg.restore();
+  // hull: sheer rising to the bow, raked stem, transom. it runs on below the waterline and the clip above lets the sea cut it
+  const hull=()=>{eg.moveTo(-21.9,5);eg.lineTo(-25.4,-8);eg.bezierCurveTo(-10,-5,9,-5.6,27.8,-11.5);eg.quadraticCurveTo(26.2,-4,18,5)};
+  eg.fillStyle=PAPER;eg.beginPath();hull();eg.closePath();eg.fill();
+  L(1.15,1);eg.beginPath();hull();eg.stroke();
+  // lapped strakes converging on the stem
+  L(.55,.85);eg.beginPath();eg.moveTo(-24.9,-6.1);eg.bezierCurveTo(-10,-3.2,9,-3.8,27,-9.3);eg.stroke();
+  L(.5,.7);eg.beginPath();eg.moveTo(-24.3,-3.9);eg.bezierCurveTo(-10,-1.2,8,-1.8,25.6,-6.6);eg.stroke();
+  L(.5,.5);eg.beginPath();eg.moveTo(-23.7,-1.7);eg.bezierCurveTo(-10,.6,7,.1,23.6,-3.2);eg.stroke();
+  // rudder and tiller
+  L(1,1);eg.beginPath();eg.moveTo(-25,-6.4);eg.lineTo(-28,-5.8);eg.lineTo(-27.2,5);eg.stroke();
+  L(1.15,1);eg.beginPath();eg.moveTo(-27,-7.6);eg.lineTo(-18,-10.8);eg.stroke();
+  eg.restore();eg.globalAlpha=a0;
+  // short strokes of disturbed water around the hull
+  eg.strokeStyle=INK;eg.lineWidth=.7;
+  for(let i=0;i<4;i++){const f=((t/1500+i*.25)%1),xx=x-dir*(22+f*26)*s,yy=y+4*s+i*2.4*s;eg.globalAlpha=a0*.55*(1-f);eg.beginPath();eg.moveTo(xx,yy);eg.lineTo(xx-dir*(6+f*8)*s,yy+.6);eg.stroke()}
+  eg.globalAlpha=a0;
+}
+
+let W=0,H=0,D=1,on=false,raf=0,t0=performance.now();
+function size(){D=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*D);cv.height=Math.round(H*D);draw(performance.now())}
+function draw(now){const t=RM?4000:now-t0,mob=W<640;g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
+  const N=mob?14:20,hz=H*(mob?.42:.4),fan=H-hz-6,steps=Math.ceil(W/6);
+  const surf=(u,x)=>{const a=(1.6+u*3.4),y0=hz+Math.pow(u,1.5)*fan;return y0+a*Math.sin(x/W*7-t/2600+u*3)+(.6+u*1.4)*Math.sin(x/W*23-t/1300+u*5)+(.3+u*.8)*Math.sin(x/W*51-t/800+u*7)};
+  // the sun going down behind the horizon, rays above
+  const sx=W*(mob?.78:.8),sr=mob?24:34,sy=hz+1;
+  g.save();g.beginPath();g.rect(0,0,W,sy);g.clip();
+  g.strokeStyle=VERM;g.lineWidth=1.3;g.beginPath();g.arc(sx,sy,sr,Math.PI,0);g.stroke();
+  g.lineWidth=.6;g.globalAlpha=.55;for(let yy=sy-sr+4;yy<sy;yy+=3.2){const c=Math.sqrt(sr*sr-(sy-yy)**2)-2;if(c>2){g.beginPath();g.moveTo(sx-c,yy);g.lineTo(sx+c,yy);g.stroke()}}
+  g.globalAlpha=.8;g.lineWidth=1;for(let k=-2;k<=2;k++){const a=-Math.PI/2+k*.42,r0=sr+7,r1=sr+13+(k%2?0:4)+Math.sin(t/900+k)*1.2;g.beginPath();g.moveTo(sx+Math.cos(a)*r0,sy+Math.sin(a)*r0);g.lineTo(sx+Math.cos(a)*r1,sy+Math.sin(a)*r1);g.stroke()}
+  g.restore();g.globalAlpha=1;
+  // the sun's path on the water: short vermilion dashes
+  g.strokeStyle=VERM;g.lineWidth=.9;for(let k=1;k<N;k++){const u=k/(N-1),y=hz+Math.pow(u,1.5)*fan,hw=(sr*.9)*(1-u*.4),j=Math.sin(t/700+k*1.7)*hw*.25;g.globalAlpha=.55*(1-u);g.beginPath();g.moveTo(sx-hw*.6+j,y+2);g.lineTo(sx+hw*.6+j,y+2);g.stroke()}
+  g.globalAlpha=1;
+  // the boat drifts slowly across, then comes round
+  const per=mob?70000:110000,ph=(t%per)/per,dir=ph<.5?1:-1,f=ph<.5?ph*2:2-ph*2,bx=W*(.12+.5*(.5-.5*Math.cos(Math.PI*f)));
+  const S=x=>surf(.08,x),by=S(bx),rot=Math.atan2(S(bx+14)-S(bx-14),28)+Math.sin(t/1100)*.03;
+  fBoat(g,bx,by,mob?.7:1,rot,t,dir,false,S);
+  // ink the sea, top line heaviest, thinning toward the viewer... and fading into the page
+  for(let k=0;k<N;k++){const u=k/(N-1);g.beginPath();for(let s=0;s<=steps;s++){const x=s/steps*W,y=surf(u,x);s?g.lineTo(x,y):g.moveTo(x,y)}
+    g.strokeStyle=INK;g.globalAlpha=k===0?.85:(.62-u*.42);g.lineWidth=k===0?1.3:(.9-u*.45);g.stroke()}
+  g.globalAlpha=1}
+function loop(n){raf=0;draw(n);if(on&&!RM&&!document.hidden)raf=requestAnimationFrame(loop)}
+const go=()=>{if(!raf&&!RM)raf=requestAnimationFrame(loop)};
+size();addEventListener('resize',size);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on)go()});
+new IntersectionObserver(e=>{on=e[0].isIntersecting;if(on)go()}).observe(cv);
+})();
+</script>
+</body>
+</html>

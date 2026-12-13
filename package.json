@@ -1,0 +1,18 @@
+{
+  "name": "cool-off",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "wrangler pages dev public --port 8799",
+    "deploy": "wrangler pages deploy public --project-name cool-off",
+    "og": "node scripts/build-og.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2"
+  },
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "^4"
+  },
+  "license": "MIT"
+}

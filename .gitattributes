@@ -1,0 +1,5 @@
+* text=auto eol=lf
+public/vendor/** -text
+*.gz binary
+*.png binary
+*.ttf binary

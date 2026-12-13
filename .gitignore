@@ -1,0 +1,5 @@
+node_modules/
+.dev.vars
+.wrangler/
+research/data_pro.json
+__pycache__/

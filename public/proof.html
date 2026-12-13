@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cool-Off — Proof</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f1ede4;--ink2:#ebe6db;--line:#d6cfc1;--mute:#6f695e;--text:#16140f;--ice:#2c4766;--cool:#2f6648;--warm:#9a6a12;--hot:#b8361b;
+  --display:'Newsreader',Georgia,serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0}
+body{background:var(--ink);color:var(--text);font-family:var(--display);
+  background-image:radial-gradient(900px 500px at 85% -10%,color-mix(in oklab,var(--cool) 16%,transparent),transparent 70%)}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 22px 70px}
+header{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:500;font-size:22px;letter-spacing:-.02em;text-decoration:none}
+.brand .dot{width:14px;height:14px;border-radius:50%;background:var(--cool);box-shadow:0 0 18px var(--cool)}
+nav a{font-family:var(--mono);font-size:13px;color:var(--mute);text-decoration:none;margin-left:18px}
+nav a.on{color:var(--text)}
+h1{font-size:clamp(34px,5.4vw,62px);line-height:1;letter-spacing:-.035em;font-weight:500;margin:46px 0 16px;max-width:860px;text-wrap:balance}
+.lede{color:#3a362e;font-size:19px;max-width:700px;line-height:1.5}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:36px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.big div{padding:22px 18px 22px 0}
+.big div+div{padding-left:22px;border-left:1px solid var(--line)}
+.big b{display:block;font-family:var(--mono);font-size:clamp(30px,4vw,46px);font-weight:600;letter-spacing:-.02em}
+.big span{font-size:15px;color:var(--mute);line-height:1.4;display:block;margin-top:6px}
+section{margin-top:56px;display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:start}
+section h2{font-size:26px;letter-spacing:-.02em;line-height:1.1;margin-bottom:10px}
+section p{color:var(--mute);font-size:16px;line-height:1.5}
+section p b{color:var(--text);font-weight:600}
+.panel{border:1px solid var(--line);border-radius:18px;background:var(--ink2);padding:18px}
+canvas{width:100%;height:280px;display:block}
+.legend{display:flex;gap:16px;font-family:var(--mono);font-size:12px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--mute);font-weight:400;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td:first-child,th:first-child{text-align:left}
+tr.sel td{color:var(--text);background:color-mix(in oklab,var(--cool) 9%,transparent)}
+.limits{margin-top:56px;border-top:1px solid var(--line);padding-top:26px;display:grid;grid-template-columns:300px 1fr;gap:36px}
+.limits ul{color:#3a362e;font-size:16px;line-height:1.55;padding-left:18px}
+.limits li{margin-bottom:8px}
+.foot{margin-top:40px;font-family:var(--mono);font-size:12px;color:var(--mute)}
+@media(max-width:820px){section,.limits{grid-template-columns:1fr;gap:14px}.big{grid-template-columns:1fr}.big div+div{border-left:0;padding-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a class="brand" href="/"><span class="dot"></span>Cool-Off</a><nav><a href="/">Check a token</a><a class="on" href="/proof.html">Proof</a></nav></header>
+  <h1>We tested the rule before we let it touch your money.</h1>
+  <p class="lede" id="lede">Loading…</p>
+  <div class="big" id="big"></div>
+
+  <section>
+    <div><h2>Bigger pump, more often cheaper later</h2><p id="t1"></p></div>
+    <div class="panel"><canvas id="c1"></canvas><div class="legend"><span><i style="background:var(--hot)"></i>after a pump of at least…</span><span><i style="background:var(--mute)"></i>any random hour</span><span>bars = 95% range</span></div></div>
+  </section>
+
+  <section>
+    <div><h2>Where the price went 6 hours later</h2><p id="t2"></p></div>
+    <div class="panel"><canvas id="c2"></canvas><div class="legend"><span><i style="background:var(--hot)"></i>after a 15%+ pump</span><span><i style="background:var(--mute)"></i>any random hour</span></div></div>
+  </section>
+
+  <section>
+    <div><h2>How far to wait</h2><p id="t3"></p></div>
+    <div class="panel"><table id="sweep"></table></div>
+  </section>
+
+  <section>
+    <div><h2>Held up every week</h2><p id="t4"></p></div>
+    <div class="panel"><canvas id="c4" style="height:200px"></canvas></div>
+  </section>
+
+  <section>
+    <div><h2>The cost of waiting</h2><p>Waiting is not free. These pumps never came back to the wait price and kept running. In the backtest, every miss is counted as buying late at the worse price.</p></div>
+    <div class="panel"><table id="miss"></table></div>
+  </section>
+
+  <div class="limits">
+    <h2>What this does not prove</h2>
+    <ul>
+      <li><b>Fresh launches are not covered.</b> New pump.fun pools have hours of history, not weeks. The app warns you when a pool is under 3 days old.</li>
+      <li><b>Survivors only.</b> Tokens come from today's CoinGecko "Solana Meme" category, so coins that died earlier are missing.</li>
+      <li><b>Hourly closes.</b> Prices are hourly pool closes from CoinGecko onchain data, not your exact fill. Fees and slippage are not included.</li>
+      <li><b>Small edge.</b> About 7 points above a coin flip. It is a nudge against FOMO, not a prediction engine. Not financial advice.</li>
+    </ul>
+  </div>
+  <p class="foot" id="foot"></p>
+</div>
+<script>
+const pct=(x,d=0)=>(x*100).toFixed(d)+'%', sp=(x,d=1)=>(x>=0?'+':'')+(x*100).toFixed(d)+'%';
+const css=getComputedStyle(document.documentElement), C=v=>css.getPropertyValue(v).trim();
+const date=t=>new Date(t*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+function ctx(id){const cv=document.getElementById(id),d=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*d;cv.height=H*d;const g=cv.getContext('2d');g.scale(d,d);g.font='12px "IBM Plex Mono", monospace';return[g,W,H]}
+document.fonts.ready.then(()=>fetch('proof.json')).then(r=>r.json()).then(P=>{
+  const T=P.thresholds.find(t=>t.th===0.15), B=P.baseline, S=P.sweep.find(s=>Math.abs(s.wait-P.wait)<1e-9);
+  document.getElementById('lede').innerHTML=`${P.tokens} Solana meme coins from CoinGecko, ${P.days} days of hourly pool candles. We set the rule on the older data (until ${date(P.split)}), then checked it only on the last 30 days, which it had never seen.`;
+  document.getElementById('big').innerHTML=`<div><b style="color:var(--hot)">${pct(T.lower)}</b><span>cheaper 6h after a 15%+ pump (95% range ${pct(T.ci[0])}–${pct(T.ci[1])}, ${T.n} pumps, ${T.tokens} coins)</span></div><div><b>${pct(B.lower)}</b><span>cheaper 6h later at a random hour, the coin flip</span></div><div><b style="color:var(--cool)">${sp(S.edge)}</b><span>better average entry with a ${sp(P.wait,0)} limit, misses counted as chasing</span></div>`;
+  document.getElementById('t1').innerHTML=`Every threshold beats the random-hour line, and the 95% ranges stay above it. Ranges come from resampling whole coins, so one wild token cannot carry the result.`;
+  document.getElementById('t2').innerHTML=`After a pump the whole curve shifts left. Median 6h later: <b>${sp(T.median)}</b> versus <b>${sp(B.median)}</b> at random hours. The right tail is still there: some pumps keep going.`;
+  document.getElementById('t3').innerHTML=`A deeper wait price saves more when it fills, but fills less often. We ship <b>${sp(P.wait,0)}</b>: it fills ${pct(S.fill)} of the time and beat buying immediately by <b>${sp(S.edge)}</b> on average.`;
+  document.getElementById('t4').innerHTML=`Out-of-sample weeks, one by one. The share of pumps that were cheaper 6h later stayed between ${pct(Math.min(...P.weekly.map(w=>w.lower)))} and ${pct(Math.max(...P.weekly.map(w=>w.lower)))}.`;
+  document.getElementById('foot').textContent=`Built ${new Date(P.generated*1000).toUTCString()} · data: CoinGecko Pro onchain API, hourly OHLCV of each token's top Solana pool · method: spikes/001-signal-oos in the repo`;
+  // c1: thresholds with CI
+  let [g,W,H]=ctx('c1'); const n=P.thresholds.length, y=v=>H-30-(H-50)*(v-0.4)/0.35, bw=(W-60)/n;
+  g.strokeStyle=C('--line');g.fillStyle=C('--mute');g.textAlign='right';
+  for(const v of [0.4,0.5,0.6,0.7]){g.beginPath();g.moveTo(40,y(v));g.lineTo(W,y(v));g.stroke();g.fillText(pct(v),34,y(v)+4)}
+  g.setLineDash([6,5]);g.strokeStyle=C('--mute');g.beginPath();g.moveTo(40,y(B.lower));g.lineTo(W,y(B.lower));g.stroke();g.setLineDash([]);
+  g.textAlign='left';g.fillText('random hour '+pct(B.lower),46,y(B.lower)+16);
+  P.thresholds.forEach((t,i)=>{const x=50+i*bw+bw*0.2,w=bw*0.6;g.fillStyle=C('--hot');g.globalAlpha=t.th===0.15?1:.55;g.fillRect(x,y(t.lower),w,y(0.4)-y(t.lower));g.globalAlpha=1;
+    g.strokeStyle=C('--text');g.lineWidth=2;g.beginPath();g.moveTo(x+w/2,y(t.ci[0]));g.lineTo(x+w/2,y(t.ci[1]));g.stroke();g.lineWidth=1;
+    g.fillStyle=C('--text');g.textAlign='center';g.fillText(pct(t.lower),x+w/2,y(t.ci[1])-8);g.fillStyle=C('--mute');g.fillText('+'+pct(t.th)+' · n='+t.n,x+w/2,H-10)});
+  // c2: histogram
+  [g,W,H]=ctx('c2'); const k=P.hist.pump.length, mx=Math.max(...P.hist.pump,...P.hist.all), cw=(W-20)/k;
+  const lab=i=>{const a=P.hist.bins[i],b=P.hist.bins[i+1];return i===0?'<'+Math.round(b*100):i===k-1?'>'+Math.round(a*100):Math.round(a*100)+'..'+Math.round(b*100)};
+  for(let i=0;i<k;i++){const x=10+i*cw;for(const [arr,col,o] of [[P.hist.all,'--mute',0],[P.hist.pump,'--hot',1]]){const h=(H-50)*arr[i]/mx;g.fillStyle=C(col);g.fillRect(x+cw*(0.12+o*0.38),H-30-h,cw*0.36,h)}
+    g.fillStyle=C('--mute');g.textAlign='center';g.font='10px "IBM Plex Mono", monospace';g.fillText(lab(i),x+cw/2,H-12)}
+  const zx=10+6*cw;g.strokeStyle=C('--text');g.setLineDash([4,4]);g.beginPath();g.moveTo(zx,10);g.lineTo(zx,H-30);g.stroke();g.setLineDash([]);
+  g.font='12px "IBM Plex Mono", monospace';g.fillStyle=C('--cool');g.textAlign='right';g.fillText('← cheaper later',zx-6,20);g.fillStyle=C('--warm');g.textAlign='left';g.fillText('pricier later →',zx+6,20);
+  // sweep table
+  document.getElementById('sweep').innerHTML='<tr><th>Wait price</th><th>Filled</th><th>Avg better entry</th></tr>'+P.sweep.map(s=>`<tr class="${Math.abs(s.wait-P.wait)<1e-9?'sel':''}"><td>${sp(s.wait,0)}${Math.abs(s.wait-P.wait)<1e-9?' ← used':''}</td><td>${pct(s.fill)}</td><td>${sp(s.edge)}</td></tr>`).join('');
+  // weekly
+  [g,W,H]=ctx('c4'); const m=P.weekly.length, ww=(W-50)/m, y4=v=>H-30-(H-50)*(v-0.4)/0.35;
+  g.setLineDash([6,5]);g.strokeStyle=C('--mute');g.beginPath();g.moveTo(40,y4(B.lower));g.lineTo(W,y4(B.lower));g.stroke();g.setLineDash([]);
+  P.weekly.forEach((w,i)=>{const x=45+i*ww+ww*0.25,bw2=ww*0.5;g.fillStyle=C('--hot');g.fillRect(x,y4(w.lower),bw2,y4(0.4)-y4(w.lower));g.fillStyle=C('--text');g.textAlign='center';g.fillText(pct(w.lower),x+bw2/2,y4(w.lower)-6);g.fillStyle=C('--mute');g.fillText('wk '+w.week+' · n='+w.n,x+bw2/2,H-10)});
+  // misses
+  document.getElementById('miss').innerHTML='<tr><th>Coin</th><th>Pump time</th><th>6h later</th></tr>'+P.misses.map(x=>`<tr><td>${String(x.symbol).replace(/[&<>"']/g,'')}</td><td>${date(x.ts)}</td><td style="color:var(--warm)">${sp(x.fwd,0)}</td></tr>`).join('');
+});
+</script>
+</body>
+</html>

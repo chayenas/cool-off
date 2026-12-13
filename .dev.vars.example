@@ -1,0 +1,3 @@
+# CoinGecko key for the /gt proxy. CG_KEY_TYPE is pro or demo.
+CG_KEY=
+CG_KEY_TYPE=demo

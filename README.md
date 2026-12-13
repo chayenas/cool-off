@@ -1,0 +1,82 @@
+# Cool-Off
+
+**Don't buy the top.** Paste a Solana token. Cool-Off reads its pool on CoinGecko, measures the last six hours, and tells you whether to buy now or set a cooler price and wait.
+
+Live: **https://cool-off.pages.dev** · Proof: **https://cool-off.pages.dev/proof.html**
+
+## What it does
+
+1. **Read the wave.** For any Solana mint, Cool-Off pulls the token's top pool and its hourly candles from CoinGecko, then measures the move over the last six hours. Up 15% or more reads *hot* (cool off), 5 to 15% *warm*, anything less *all clear*.
+2. **Set a cooler price.** When it is hot, it suggests a price 8% below now and builds a **Jupiter limit order** (Trigger API) that you sign in your own wallet (Phantom, Solflare, Backpack). It only buys if the price cools to that level. Cool-Off never holds funds and adds no fee. **Buy at market anyway** sits right beside it.
+3. **Your FOMO record.** Paste a wallet. Cool-Off reads its recent transactions from Solana RPC, prices each buy with CoinGecko pool candles, and counts the buys made right after a 15% pump, plus what waiting six hours would have saved or cost.
+4. **Share.** Every reading has a link (`/t/<mint>`) with its own server-rendered share card (`/og/<mint>.png`).
+
+## The evidence
+
+Measured, not promised: 199 CoinGecko "Solana Meme" coins, 113 days of hourly pool candles. The rule was fitted on the earlier data and tested on the **last 30 days, which it never saw**.
+
+| After a 15%+ pump in 6h | Unseen month |
+|---|---|
+| Cheaper 6 hours later | **61%** (95% CI 58 to 65%, 675 pumps, 95 coins) |
+| Same odds at a random hour | 54% (63,263 hours) |
+| Median move in the next 6h | −2.9% (random hour −0.3%) |
+| Limit 8% lower, filled within 6h | 57% of the time |
+
+CIs are token-clustered bootstrap. It is a tilt, not a guarantee: 39% of the time the price was higher, and the worst miss ran +94%. Fresh launches (pools under 3 days old) were not tested and get a warning in the app.
+
+**On-chain check:** a $5 USDC limit order placed through the live UI on mainnet: [tx on Solscan](https://solscan.io/tx/5XPRARWpF2ubemJMacGZdSFnmEMxAFj33LEyn6mAzob8EuLvyPLabUXVSQ9DYLYMwjxQUYNe6omdLnaY5bUejiPC).
+
+## CoinGecko data at work
+
+All market data comes from the CoinGecko onchain API, through a small cached proxy (`functions/gt/[[path]].js`) so the key stays server-side:
+
+| Endpoint | Used for |
+|---|---|
+| `/onchain/networks/solana/trending_pools` | trending strip and "pumping now" chips |
+| `/onchain/networks/solana/tokens/{mint}?include=top_pools` | token price, decimals, image, top pool |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/hour` | the six-hour reading, the token's own pump history, FOMO record pricing |
+| `/coins/markets`, `/coins/list`, `/onchain/.../tokens/{mint}/pools` | building the 199-coin backtest universe (`research/`) |
+
+## Run it locally
+
+Needs Node 18+ and a CoinGecko API key (a free Demo key works).
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars   # put your key in CG_KEY, set CG_KEY_TYPE=demo or pro
+npm run dev                      # http://127.0.0.1:8799
+```
+
+Without a key, the keyless public API rate-limits Cloudflare IPs, so token reads fail. Wallet signing needs a browser wallet extension.
+
+Deploy to your own Cloudflare Pages project: `npm run deploy`, then set `CG_KEY` and `CG_KEY_TYPE` as production secrets.
+
+## Reproduce the backtest
+
+```bash
+cd research
+gunzip -k data_pro.json.gz        # the exact candles used (or refetch: CG_KEY=... python fetch_pro.py, Pro key)
+python analyze_pro.py             # thresholds, CIs, wait-price sweep
+python proof_build.py             # rewrites public/proof.json, which the proof page renders
+```
+
+## Layout
+
+```
+public/            index.html (the app, no build step), proof.html + proof.json, og.png, og-fonts/, vendor/ (web3.js, pinned with SRI)
+functions/gt/      cached CoinGecko proxy
+functions/t/       /t/<mint>: the app with per-token Open Graph tags
+functions/og/      /og/<mint>.png: share card, SVG rendered with resvg-wasm
+lib/               cg.js (upstream), card.js (verdict rules + card drawing), edge.js (cache, wasm, fonts)
+research/          data fetch, out-of-sample analysis, proof.json builder
+```
+
+`lib/card.js` repeats the verdict rules from `public/index.html` (15% threshold, 5% warm line, 6h window, −8% wait price). Change both together.
+
+## Not financial advice
+
+Cool-Off measures what happened before. The past does not guarantee the next six hours.
+
+## License
+
+MIT
