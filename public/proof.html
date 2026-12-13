@@ -102,7 +102,7 @@ document.fonts.ready.then(()=>fetch('proof.json')).then(r=>r.json()).then(P=>{
   document.getElementById('t2').innerHTML=`After a pump the whole curve shifts left. Median 6h later: <b>${sp(T.median)}</b> versus <b>${sp(B.median)}</b> at random hours. The right tail is still there: some pumps keep going.`;
   document.getElementById('t3').innerHTML=`A deeper wait price saves more when it fills, but fills less often. We ship <b>${sp(P.wait,0)}</b>: it fills ${pct(S.fill)} of the time and beat buying immediately by <b>${sp(S.edge)}</b> on average.`;
   document.getElementById('t4').innerHTML=`Out-of-sample weeks, one by one. The share of pumps that were cheaper 6h later stayed between ${pct(Math.min(...P.weekly.map(w=>w.lower)))} and ${pct(Math.max(...P.weekly.map(w=>w.lower)))}.`;
-  document.getElementById('foot').textContent=`Built ${new Date(P.generated*1000).toUTCString()} · data: CoinGecko Pro onchain API, hourly OHLCV of each token's top Solana pool · method: spikes/001-signal-oos in the repo`;
+  document.getElementById('foot').innerHTML=`Built ${new Date(P.generated*1000).toUTCString()} · data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" style="color:inherit">CoinGecko</a> (Pro onchain API), hourly OHLCV of each token's top Solana pool · method: spikes/001-signal-oos in the repo`;
   // c1: thresholds with CI
   let [g,W,H]=ctx('c1'); const n=P.thresholds.length, y=v=>H-30-(H-50)*(v-0.4)/0.35, bw=(W-60)/n;
   g.strokeStyle=C('--line');g.fillStyle=C('--mute');g.textAlign='right';

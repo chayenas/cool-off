@@ -4,7 +4,12 @@
 
 **Don't buy the top.** Paste a Solana token. Cool-Off reads its pool on CoinGecko, measures the last six hours, and tells you whether to buy now or set a cooler price and wait.
 
-Live: **https://cool-off.pages.dev** · Proof: **https://cool-off.pages.dev/proof.html**
+Live: **https://cool-off.pages.dev** · Proof: **https://cool-off.pages.dev/proof.html** · Track: Consumer Apps (Long Tail hackathon, CoinGecko API x Superteam)
+
+| | |
+|---|---|
+| ![Landing](docs/1-landing.png) | ![A reading](docs/2-reading.png) |
+| ![FOMO record](docs/3-fomo-record.png) | ![Proof](docs/4-proof.png) |
 
 ## What it does
 
@@ -28,7 +33,7 @@ CIs are token-clustered bootstrap. It is a tilt, not a guarantee: 39% of the tim
 
 **Tested on mainnet (13 Dec 2026):** a $5 USDC → PENGUIN limit order at −8%, placed end to end through the live UI (connect, build with Jupiter Trigger, sign, execute): [`5XPRAR…ejiPC` on Solscan](https://solscan.io/tx/5XPRARWpF2ubemJMacGZdSFnmEMxAFj33LEyn6mAzob8EuLvyPLabUXVSQ9DYLYMwjxQUYNe6omdLnaY5bUejiPC).
 
-## CoinGecko data at work
+## How the CoinGecko API is used
 
 All market data comes from the CoinGecko onchain API, through a small cached proxy (`functions/gt/[[path]].js`) so the key stays server-side:
 
@@ -39,13 +44,20 @@ All market data comes from the CoinGecko onchain API, through a small cached pro
 | `/onchain/networks/solana/pools/{pool}/ohlcv/hour` | the six-hour reading, the token's own pump history, FOMO record pricing |
 | `/coins/markets`, `/coins/list`, `/onchain/.../tokens/{mint}/pools` | building the 199-coin backtest universe (`research/`) |
 
+## How Solana is used
+
+- **Jupiter limit orders, signed by the user.** The cooler price becomes a Jupiter Trigger order (USDC to the token, 8% below now, open 6 hours). The page builds it with `trigger/v1/createOrder`, the wallet (Phantom, Solflare, Backpack) signs it, and it is submitted with `trigger/v1/execute`. Cool-Off never holds funds or keys.
+- **Solana Action / Blink.** `/api/actions/cool?mint=<mint>` serves the same reading as an Action: GET returns the verdict with the share card as its image, POST returns the unsigned limit order for the visitor's account (one signature, the maker). `actions.json` maps shared `/t/<mint>` links to it.
+- **Wallet history for the FOMO record.** `/swaps` reads the wallet's parsed swap history from Helius (Solana RPC as fallback) and finds the buys made right after a pump.
+- **Tested on mainnet**, see the transaction under "The evidence".
+
 ## Run it locally
 
 Needs Node 18+ and a CoinGecko API key (a free Demo key works).
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # CG_KEY + CG_KEY_TYPE (demo or pro); SOLANA_RPC_URL (a Helius URL with ?api-key=) for the FOMO record
+cp .env.example .dev.vars         # CG_KEY + CG_KEY_TYPE (demo or pro); SOLANA_RPC_URL (a Helius URL with ?api-key=) for the FOMO record
 npm run dev                      # http://127.0.0.1:8799
 ```
 
@@ -78,6 +90,8 @@ research/          data fetch, out-of-sample analysis, proof.json builder
 ```
 
 `lib/card.js` repeats the verdict rules from `public/index.html` (15% threshold, 5% warm line, 6h window, −8% wait price). Change both together.
+
+Data provided by [CoinGecko](https://www.coingecko.com/en/api).
 
 ## Not financial advice
 
