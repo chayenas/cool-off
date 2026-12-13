@@ -569,7 +569,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
         </div>
       </div>
       <div class="xalso">
-        <p><b>Your FOMO record.</b>Connect a wallet or paste its address. We read your last 150 transactions and show how many buys came right after a 15% pump, and what waiting six hours would have saved or cost you.</p>
+        <p><b>Your FOMO record.</b>Connect a wallet or paste its address. We read up to 200 of your transactions older than seven hours and show how many buys came right after a 15% pump, and what waiting six hours would have saved or cost you.</p>
         <button class="box" type="button" id="xmine">Check my FOMO record</button>
       </div>
     </div>
@@ -1123,7 +1123,7 @@ $('#limit').onclick=async()=>{
 /* ---------- personal FOMO record ---------- */
 /* FOMO record, computed in the browser: Solana RPC (public, CORS) for the wallet's buys,
    CoinGecko onchain hourly candles (via /gt) for the price around each buy. Same rules as wallet.py. */
-const RPCS=['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com'];
+const RPCS=(ONLINE?['/rpc']:[]).concat(['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com']);
 const QUOTES=new Set(['So11111111111111111111111111111111111111112',USDC,'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB','USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB']);
 async function rpcCall(method,params,tries=4){
   for(let a=0;a<tries;a++){
@@ -1146,15 +1146,38 @@ function buysFromTx(tx,owner){
 const candleAt=(rows,t)=>{let lo=0,hi=rows.length;while(lo<hi){const md=(lo+hi)>>1;if(rows[md][0]<=t)lo=md+1;else hi=md}return lo?rows[lo-1]:null};
 async function fomoRecord(owner,progress){
   const t0=Date.now();
-  const sigs=((await rpcCall('getSignaturesForAddress',[owner,{limit:150}]))||[]).filter(s=>!s.err&&s.blockTime);
-  if(!sigs.length) throw new Error('No transactions found for this wallet (or the Solana RPC is busy, try again)');
-  let done=0; const buys=[];
-  await pool(sigs,8,async s=>{
-    const tx=await rpcCall('getTransaction',[s.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}]);
-    for(const [mint,amt] of buysFromTx(tx,owner)) buys.push([s.signature,s.blockTime,mint,amt]);
-    progress&&progress(`Reading your swaps… ${++done}/${sigs.length}`);
-  });
-  const mints=[...new Set(buys.slice().sort((a,b)=>b[1]-a[1]).map(b=>b[2]))].slice(0,30), candles={}, info={};
+  let buys=[], failed=0, scanned=0, via='rpc';
+  if(ONLINE){ // parsed swap history from our server (Helius): one request instead of hundreds
+    progress&&progress('Reading your swaps…');
+    try{const r=await fetch('/swaps?address='+encodeURIComponent(owner)), j=await r.json();
+      if(r.ok&&Array.isArray(j.buys)){ via='helius'; buys=j.buys; scanned=j.scanned-j.recent;
+        if(!j.scanned) throw new Error('No swaps found for this wallet');
+        if(!buys.length&&j.recent&&j.recent===j.scanned) throw new Error('Every swap we can see is from the last 7 hours, too recent to grade. Try again later.'); }
+    }catch(e){ if(/No swaps|too recent/.test(e.message)) throw e }
+  }
+  if(via==='rpc'){
+    // Only buys older than 7h can be graded (the 6h-later price must exist). Busy wallets fill the
+    // newest pages with ungradeable trades, so page back until we have up to 200 graded-age txs.
+    const cutoff=Date.now()/1000-7*3600; let all=[], before;
+    for(let pg=0;pg<4;pg++){
+      const page=await rpcCall('getSignaturesForAddress',[owner,before?{limit:1000,before}:{limit:1000}]);
+      if(!page||!page.length) break;
+      all=all.concat(page); before=page[page.length-1].signature;
+      if(all.filter(s=>s.blockTime&&s.blockTime<=cutoff).length>=200||page.length<1000) break;
+    }
+    if(!all.length) throw new Error('No transactions found for this wallet (or the Solana RPC is busy, try again)');
+    const sigs=all.filter(s=>!s.err&&s.blockTime&&s.blockTime<=cutoff).slice(0,200);
+    if(!sigs.length) throw new Error('Every transaction we can see is from the last 7 hours, too recent to grade. Try again later.');
+    let done=0;
+    await pool(sigs,10,async s=>{
+      const tx=await rpcCall('getTransaction',[s.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}]);
+      if(!tx) failed++;
+      for(const [mint,amt] of buysFromTx(tx,owner)) buys.push([s.signature,s.blockTime,mint,amt]);
+      progress&&progress(`Reading your swaps… ${++done}/${sigs.length}`);
+    });
+    scanned=sigs.length;
+  }
+  const mints=[...new Set(buys.slice().sort((a,b)=>b[1]-a[1]).map(b=>b[2]))].slice(0,40), candles={}, info={};
   let pd=0;
   await pool(mints,4,async mint=>{
     try{const j=await gt(`/networks/solana/tokens/${mint}?include=top_pools`); const ps=j.included||[]; if(!ps.length) return;
@@ -1173,7 +1196,7 @@ async function fomoRecord(owner,progress){
     out.push({sig,ts,mint,symbol:info[mint].symbol,image:info[mint].image,usd:Math.round(amt*p*100)/100,pump6h:pump,fwd6h:p6?p6/p-1:null,fomo:pump>=TH});
   }
   const fin=out.filter(b=>b.fwd6h!==null), fomo=fin.filter(b=>b.fomo), r2=v=>Math.round(v*100)/100;
-  return {wallet:owner,scanned_tx:sigs.length,buys:out.length,priced_buys:fin.length,fomo_buys:fomo.length,
+  return {wallet:owner,via,raw_buys:buys.length,scanned_tx:scanned,failed_tx:failed,unpriced_mints:mints.filter(m=>!candles[m]).length,buys:out.length,priced_buys:fin.length,fomo_buys:fomo.length,
     fomo_cheaper6h:fomo.filter(b=>b.fwd6h<0).length,fomo_usd:r2(fomo.reduce((s,b)=>s+b.usd,0)),
     fomo_tax_usd:r2(fomo.reduce((s,b)=>s-b.usd*b.fwd6h,0)),secs:(Date.now()-t0)/1000,list:out.sort((a,b)=>b.ts-a.ts).slice(0,40)};
 }
@@ -1183,7 +1206,7 @@ async function record(addr){
   setTimeout(()=>R.scrollIntoView({behavior:'smooth',block:'start'}),100);
   try{
     const r=await fomoRecord(addr,m=>$('#rline').textContent=m);
-    if(!r.priced_buys){ $('#rline').textContent='No buys we could price yet.'; $('#rwhy').textContent=`We found ${r.buys} token buys, none with a finished 6h window on a CoinGecko-tracked pool.`; return }
+    if(!r.priced_buys){ $('#rline').textContent='No buys we could price yet.'; $('#rwhy').textContent=`Read ${r.scanned_tx} transactions${r.failed_tx?` (${r.failed_tx} unreadable)`:''}: ${r.raw_buys} token buys, none on a pool CoinGecko has hourly candles for around the time of the buy.`; return }
     const f=r.fomo_buys, tax=r.fomo_tax_usd;
     $('#rline').innerHTML = f? `You bought right after a pump <span class="h">${f} of ${r.priced_buys}</span> times.` : `<span class="c">Zero FOMO buys</span> in your last ${r.priced_buys}.`;
     $('#rwhy').innerHTML = f? `${r.fomo_cheaper6h} of those ${f} were cheaper six hours later. Compared with buying the same amount 6h later, on $${r.fomo_usd.toFixed(2)} of FOMO buys:` : 'You did not chase 15%+ pumps in this window. Keep it that way.';

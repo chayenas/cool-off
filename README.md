@@ -10,7 +10,7 @@ Live: **https://cool-off.pages.dev** · Proof: **https://cool-off.pages.dev/proo
 
 1. **Read the wave.** For any Solana mint, Cool-Off pulls the token's top pool and its hourly candles from CoinGecko, then measures the move over the last six hours. Up 15% or more reads *hot* (cool off), 5 to 15% *warm*, anything less *all clear*.
 2. **Set a cooler price.** When it is hot, it suggests a price 8% below now and builds a **Jupiter limit order** (Trigger API) that you sign in your own wallet (Phantom, Solflare, Backpack). It only buys if the price cools to that level. Cool-Off never holds funds and adds no fee. **Buy at market anyway** sits right beside it.
-3. **Your FOMO record.** Paste a wallet. Cool-Off reads its recent transactions from Solana RPC, prices each buy with CoinGecko pool candles, and counts the buys made right after a 15% pump, plus what waiting six hours would have saved or cost.
+3. **Your FOMO record.** Paste a wallet. Cool-Off reads up to 200 of its swaps older than seven hours (parsed history from Helius, falling back to plain Solana RPC), prices each buy with CoinGecko pool candles, and counts the buys made right after a 15% pump, plus what waiting six hours would have saved or cost. Typical wallet: 8 to 20 seconds.
 4. **Share.** Every reading has a link (`/t/<mint>`) with its own server-rendered share card (`/og/<mint>.png`).
 
 ## The evidence
@@ -45,13 +45,13 @@ Needs Node 18+ and a CoinGecko API key (a free Demo key works).
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # put your key in CG_KEY, set CG_KEY_TYPE=demo or pro
+cp .dev.vars.example .dev.vars   # CG_KEY + CG_KEY_TYPE (demo or pro); SOLANA_RPC_URL (a Helius URL with ?api-key=) for the FOMO record
 npm run dev                      # http://127.0.0.1:8799
 ```
 
 Without a key, the keyless public API rate-limits Cloudflare IPs, so token reads fail. Wallet signing needs a browser wallet extension.
 
-Deploy to your own Cloudflare Pages project: `npm run deploy`, then set `CG_KEY` and `CG_KEY_TYPE` as production secrets.
+Deploy to your own Cloudflare Pages project: `npm run deploy`, then set `CG_KEY`, `CG_KEY_TYPE` and `SOLANA_RPC_URL` as production secrets. Without `SOLANA_RPC_URL` the FOMO record falls back to public RPCs, which are slow and often refuse.
 
 ## Reproduce the backtest
 
@@ -67,6 +67,8 @@ python proof_build.py             # rewrites public/proof.json, which the proof 
 ```
 public/            index.html (the app, no build step), proof.html + proof.json, og.png, og-fonts/, vendor/ (web3.js, pinned with SRI)
 functions/gt/      cached CoinGecko proxy
+functions/swaps.js /swaps?address=: the wallet's buys from Helius parsed history (key stays server-side)
+functions/rpc.js   /rpc: same-origin Solana RPC, read-only methods only
 functions/t/       /t/<mint>: the app with per-token Open Graph tags
 functions/og/      /og/<mint>.png: share card, SVG rendered with resvg-wasm
 lib/               cg.js (upstream), card.js (verdict rules + card drawing), edge.js (cache, wasm, fonts)

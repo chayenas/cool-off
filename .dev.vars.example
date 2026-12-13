@@ -1,3 +1,5 @@
 # CoinGecko key for the /gt proxy. CG_KEY_TYPE is pro or demo.
 CG_KEY=
 CG_KEY_TYPE=demo
+# Helius (or any keyed) mainnet RPC URL, used by /swaps and /rpc for the FOMO record.
+SOLANA_RPC_URL=
