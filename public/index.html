@@ -117,10 +117,32 @@ h1 em{font-style:italic;font-weight:400;color:var(--verm)}
 .tok{display:flex;gap:12px;align-items:center;font-family:var(--mono);font-size:13px;color:var(--mute);flex-wrap:wrap}
 .tok img,.tok .ph{width:34px;height:34px;border-radius:50%;filter:grayscale(1);mix-blend-mode:multiply}
 .tok b{font-family:var(--serif);font-weight:500;color:var(--ink);font-size:24px;letter-spacing:-.01em}
+.word.long{font-size:clamp(50px,6.6vw,96px);line-height:.95}
 .word{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(72px,10.5vw,150px);line-height:.9;letter-spacing:-.045em;margin:22px 0 22px;color:var(--heat);transition:color .8s}
 .why{font-size:20px;line-height:1.55;color:var(--ink2);max-width:620px;text-wrap:pretty}
 .why b{color:var(--ink);font-weight:600}
 .why .warn{display:block;margin-top:14px;font-size:15px;color:var(--ochre);font-family:var(--mono);line-height:1.5}
+.money{margin-top:22px;font-size:18px;line-height:1.6;color:var(--ink2);max-width:620px;text-wrap:pretty}
+.money b{color:var(--ink);font-weight:600}
+.money .own{display:block;margin-top:6px}
+.amt2{display:inline-flex;align-items:baseline;border-bottom:1px solid var(--ink);font-family:var(--mono);color:var(--ink);padding:0 2px;margin:0 2px}
+.amt2 input{width:3.3em;background:none;border:0;outline:0;font-family:var(--mono);font-size:17px;color:var(--ink);padding:0 0 1px 1px;-moz-appearance:textfield}
+.amt2 input::-webkit-outer-spin-button,.amt2 input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.safe{margin-top:30px}
+.safe .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.sc{border:1px solid var(--line2);border-left:4px solid var(--sc,var(--line2));padding:12px 14px 13px;background:color-mix(in oklab,var(--paper) 70%,#fff);min-width:0}
+.sc .k{display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.sc b{display:block;font-family:var(--serif);font-weight:500;font-size:26px;letter-spacing:-.02em;margin-top:4px;color:var(--ink)}
+.sc .t{display:block;font-size:14px;line-height:1.35;color:var(--sct,var(--ink2));margin-top:3px}
+.sc.green{--sc:var(--green)}.sc.amber{--sc:var(--ochre);--sct:var(--ochre)}.sc.red{--sc:var(--verm);--sct:var(--verm)}.sc.na b{color:var(--mute)}
+.safe small{display:block;margin-top:10px;font-family:var(--mono);font-size:11.5px;line-height:1.5;color:var(--mute)}
+.blocked{display:none;color:var(--verm)!important;font-family:var(--mono);font-size:12.5px!important}
+.order.no .blocked{display:block}.order.no .price,.order.no .amt,.order.no .anyway,.order.no .odesc{display:none}
+.order.no .primary:disabled{cursor:not-allowed;opacity:.4}
+.autoline{margin-top:18px;padding:13px 16px;border:1px solid var(--line2);border-left:4px solid var(--heat);background:color-mix(in oklab,var(--paper) 70%,#fff);font-size:16.5px;line-height:1.5;color:var(--ink2);max-width:500px;display:none}
+.autoline .lbl{display:block;margin-bottom:3px}.autoline b{color:var(--ink);font-weight:600}.autoline em{color:var(--heat);font-family:var(--serif);font-size:19px}
+.autoline a{color:var(--ink);text-underline-offset:3px;white-space:nowrap}
+@media (max-width:640px){.safe .chips{grid-template-columns:1fr}.sc{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:baseline}.sc .k{grid-column:1/-1}.sc b{font-size:22px;margin-top:2px}.money{font-size:17px}}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:34px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
 .stats div{padding:16px 16px 18px 0}
 .stats div+div{padding-left:16px;border-left:1px solid var(--line2)}
@@ -471,13 +493,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
   <section class="hero wrap">
     <div class="htext">
       <h1>Don't buy<br><em>the top.</em></h1>
-      <p class="lead">Paste a Solana token. We read its pool on CoinGecko, measure the last six hours, and tell you whether to buy now or set a cooler price and wait.</p>
+      <p class="lead">Paste any Solana token. If it just pumped, we set a buy 8% lower and you wait 6 hours. It fills more often than not.</p>
       <form class="search" id="f">
         <input id="mint" placeholder="Token mint address" autocomplete="off" spellcheck="false">
         <button class="go" type="submit">Read the wave</button>
       </form>
       <div class="views" id="tryhot"><span class="lbl">Reading the heat on Solana…</span></div>
-      <div class="views"><span class="lbl">Or</span><button class="tw" id="mineBtn" type="button">Check my FOMO record</button><a class="xhow" href="#how-it-works" data-xgo="how-it-works">How it works <span aria-hidden="true">↓</span></a></div>
+      <div class="autoline" id="autoline"></div>
+      <div class="views"><span class="lbl">Or</span><button class="tw" id="mineBtn" type="button">Check my FOMO record</button><button class="tw" id="sampleBtn" type="button">Try a sample wallet</button><a class="xhow" href="#how-it-works" data-xgo="how-it-works">How it works <span aria-hidden="true">↓</span></a></div>
     </div>
     <div class="plate" id="how">
       <canvas id="etch"></canvas>
@@ -492,20 +515,23 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
     <div class="loading" id="loading"><span class="spin"></span><span id="loadtxt">Reading pool candles from CoinGecko…</span></div>
 
     <section id="result">
-      <div class="sechead"><span class="lbl">The reading</span><span class="lbl" id="readtime"></span></div>
+      <div class="sechead"><span class="lbl" id="readk">The reading</span><span class="lbl" id="readtime"></span></div>
       <div class="verdict">
         <div>
           <div class="tok" id="tok"></div>
           <div class="word" id="word"></div>
           <p class="why" id="why"></p>
+          <p class="money" id="money"><span id="mq">Buying</span> <label class="amt2">$<input id="amt2" type="number" min="5" step="1" value="100" aria-label="Amount in dollars"></label> <span id="mtxt"></span><span class="own" id="mown"></span></p>
+          <div class="safe" id="safe"></div>
           <div class="stats" id="nums"></div>
           <div class="share" id="share"><span class="lbl">Share</span><button class="tw" type="button" id="shCopy">Copy link</button><a class="tw" id="shX" href="https://x.com/intent/post" target="_blank" rel="noopener">Post on X <span aria-hidden="true">↗</span></a><a class="tw" id="shB" href="#" target="_blank" rel="noopener" title="Set the cooler limit from any Blink-aware wallet or app">Blink <span aria-hidden="true">↗</span></a></div>
         </div>
-        <aside class="order">
+        <aside class="order" id="order">
           <div><div class="lbl">Your move</div><h3 style="margin-top:10px" id="otitle">Set a cooler price</h3></div>
           <div class="price"><b id="wait">—</b><span id="waitd"></span></div>
-          <p>A Jupiter limit order you sign. It only buys if the price cools to this level, and expires in 6 hours, the window we tested.</p>
-          <label class="amt">$<input id="usd" type="number" min="5" step="1" value="25"><span>USDC</span><span class="q"><button type="button" data-v="10">10</button><button type="button" data-v="50">50</button></span></label>
+          <p class="odesc">A Jupiter limit order you sign. It only buys if the price drops to this level, and it expires in 6 hours, the window we tested.</p>
+          <p class="blocked" id="blocked">We do not set orders on tokens that fail the safety check. A cheaper price does not fix a thin, brand new or closely held token.</p>
+          <label class="amt">$<input id="usd" type="number" min="5" step="1" value="100"><span>USDC</span><span class="q"><button type="button" data-v="25">25</button><button type="button" data-v="100">100</button></span></label>
           <button class="primary" id="limit">Connect &amp; set limit</button>
           <button class="anyway" id="market" type="button">Buy at market anyway</button>
           <div class="status" id="status"></div>
@@ -513,7 +539,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
       </div>
 
       <div class="chart">
-        <div class="sechead"><h4>Every time it pumped 15% in six hours</h4><span class="lbl" id="chartnote"></span></div>
+        <div class="sechead"><h4 id="charth">Every time it pumped 15% in six hours</h4><span class="lbl" id="chartnote"></span></div>
         <canvas id="cv"></canvas>
         <div class="legend"><span><i class="dot" style="background:var(--verm)"></i>pump moment</span><span><i style="background:var(--green)"></i>cheaper 6h later</span><span><i style="background:var(--ochre)"></i>pricier 6h later</span><span><i style="background:var(--blue)"></i>your wait price</span></div>
       </div>
@@ -553,13 +579,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
           <figure class="xplate"><svg id="xfig4" viewBox="0 0 360 240" role="img" aria-label="Engraving of a coin dropping into a calm sea."></svg><figcaption>Fig. 4 · A token goes in</figcaption></figure>
           <span class="lbl">Step one</span>
           <h3>Paste a token</h3>
-          <p>Drop in any Solana mint address, or tap a coin on the trending strip. No sign up, and no wallet needed just to look.</p>
+          <p>Drop in any Solana mint address, or tap a coin that is pumping right now. No sign up, and no wallet needed just to look.</p>
         </div>
         <div class="xstep">
           <figure class="xplate"><svg id="xfig5" viewBox="0 0 360 240" role="img" aria-label="Engraving of a steep wave with a bracket marking the last six hours of its rise."></svg><figcaption>Fig. 5 · Six hours of heat</figcaption></figure>
           <span class="lbl">Step two</span>
           <h3>Read the wave</h3>
-          <p>We pull the pool's hourly candles from CoinGecko and measure the last six hours. Up <b>15% or more</b> reads hot: cool off. Up 5 to 15% reads warm. Anything less is all clear.</p>
+          <p>We pull the pool's hourly candles from CoinGecko and measure the last six hours. Up <b>15% or more</b> is a pump, and we say cool off. Anything less is no pump, so buy normally. Three quick safety checks tell you if the token is worth waiting on at all.</p>
         </div>
         <div class="xstep">
           <figure class="xplate"><svg id="xfig6" viewBox="0 0 360 240" role="img" aria-label="Engraving of a small boat waiting in the trough behind a wave, on a dashed line marking a limit price 8% below now."></svg><figcaption>Fig. 6 · Where the order waits</figcaption></figure>
@@ -569,8 +595,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
         </div>
       </div>
       <div class="xalso">
-        <p><b>Your FOMO record.</b>Connect a wallet or paste its address. We read up to 200 of your transactions older than seven hours and show how many buys came right after a 15% pump, and what waiting six hours would have saved or cost you.</p>
-        <button class="box" type="button" id="xmine">Check my FOMO record</button>
+        <p><b>Your FOMO record.</b>Connect a wallet or paste its address. We read up to 200 of your buys older than seven hours and show how many came right after a 15% pump, and what waiting six hours would have saved or cost you. Not ready to connect? Try it on a sample wallet first.</p>
+        <button class="box" type="button" id="xmine">Check my FOMO record</button> <button class="box" type="button" id="xsample">Try a sample wallet</button>
       </div>
     </div>
 
@@ -578,33 +604,33 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
       <div class="sechead"><span class="lbl">The evidence</span><span class="lbl">Fig. 7 and 8</span></div>
       <h2 class="xh2">A tilt, measured. <em>Not a promise.</em></h2>
       <div class="xnums">
-        <div><b class="v">61%</b><span>of the time a coin was cheaper six hours after a 15%+ pump.</span><small>95% CI 58 to 65% · 675 pumps · 95 coins</small></div>
-        <div><b>54%</b><span>is the same odds at any random hour. That is the baseline.</span><small>63,263 hours measured</small></div>
-        <div><b>−2.9%</b><span>median move in the six hours after a pump.</span><small>−0.3% at a random hour</small></div>
+        <div><b class="v">6 in 10</b><span>times, buying right after a 15% pump meant paying more than you needed to.</span><small>675 pumps · 95 tokens</small></div>
+        <div><b>57%</b><span>of the time, a buy order set 8% lower filled within six hours.</span><small>the order Cool-Off sets for you</small></div>
+        <div><b>$25</b><span>per $1,000 is what waiting beat buying by, averaged over all 675 pumps.</span><small>2.5%, missed orders counted</small></div>
       </div>
       <div class="xev">
         <div>
-          <p class="xp">We took <b>199 Solana meme coins</b> from CoinGecko and <b>113 days</b> of hourly pool candles. The rule was fitted on the earlier data, then checked on the last 30 days, which it had never seen. Every number here is from that unseen month.</p>
-          <p class="xp">It is a tilt, not a guarantee. 39% of the time the price was higher six hours on. About 1 pump in 6 climbed another 10% or more, and the worst miss ran <b>+94%</b>. A limit 8% lower filled within six hours 57% of the time, and averaged over fills and misses the entry came out 2.5% better.</p>
-          <a class="box xlink" href="/proof.html">See the full proof <span aria-hidden="true">→</span></a>
+          <p class="xp">We checked <b>675 pumps across 95 tokens</b>. Buying right after a 15% pump, you paid more than you needed to 6 times out of 10. A buy order set 8% lower filled 57% of the time. Averaged over all 675 pumps, waiting beat buying by 2.5%, or <b>$25 per $1,000</b>.</p>
+          <p class="xp">It is a tilt, not a guarantee. About 4 times in 10 the price was higher six hours later, and the worst miss ran <b>+94%</b>. When the order did not fill, we counted it as buying six hours later at the higher price. That cost is already inside the 2.5%.</p>
+          <a class="box xlink" href="/proof.html">See the proof <span aria-hidden="true">→</span></a>
         </div>
         <figure class="xplate">
           <div class="xbars">
             <div class="xbar hot">
-              <div class="t"><span>After a 15%+ pump</span><b>61%</b></div>
-              <div class="xtrack"><div class="xfill" style="width:61.2%"></div><div class="xhalf"></div><div class="xci" style="left:57.5%;width:7.7%"></div></div>
+              <div class="t"><span>Cheaper six hours after a pump</span><b>61%</b></div>
+              <div class="xtrack"><div class="xfill" style="width:61.2%"></div><div class="xhalf"></div></div>
             </div>
             <div class="xbar">
-              <div class="t"><span>Any random hour</span><b>54%</b></div>
-              <div class="xtrack"><div class="xfill" style="width:54%"></div><div class="xhalf"></div><div class="xci" style="left:53.5%;width:1.2%"></div></div>
+              <div class="t"><span>A buy set 8% lower filled</span><b>57%</b></div>
+              <div class="xtrack"><div class="xfill" style="width:57%"></div><div class="xhalf"></div></div>
             </div>
             <div class="xaxis"><span style="left:0">0%</span><span style="left:50%">50%, a coin flip</span><span style="left:100%">100%</span></div>
           </div>
-          <figcaption>Fig. 7 · Cheaper six hours later, with 95% interval</figcaption>
+          <figcaption>Fig. 7 · What happened after 675 pumps</figcaption>
           <div class="xweeks">
-            <span class="lbl">Fig. 8 · The same number, week by week of the unseen month</span>
+            <span class="lbl">Fig. 8 · Cheaper six hours later, week by week</span>
             <div class="xcols">
-              <u style="bottom:54%"></u>
+              <u style="display:none"></u>
               <div style="height:66.4%"><b>66%</b></div>
               <div style="height:59.7%"><b>60%</b></div>
               <div style="height:57.7%"><b>58%</b></div>
@@ -612,7 +638,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
               <div style="height:66.7%"><b>67%</b></div>
             </div>
             <div class="xwk"><span>wk 1</span><span>wk 2</span><span>wk 3</span><span>wk 4</span><span>wk 5*</span></div>
-            <div class="xkey"><span><i></i>random hour baseline, 54%</span><span>* partial week, 39 pumps only</span></div>
+            <div class="xkey"><span>* partial week, 39 pumps only</span></div>
           </div>
         </figure>
       </div>
@@ -638,11 +664,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
         </details>
         <details>
           <summary>What if it keeps pumping?</summary>
-          <p>Then your limit does not fill and you miss that run. It happens. In the test the price was higher six hours later 39% of the time, and the worst case ran +94%. That is the cost of waiting, and it is already counted in the numbers above. If you would rather take the trade than the patience, <b>Buy at market anyway</b> is one click.</p>
+          <p>Then your limit does not fill and you miss that run. It happens. In the test the price was higher six hours later about 4 times in 10, and the worst case ran +94%. That is the cost of waiting, and it is already counted in the numbers above. If you would rather take the trade than the patience, <b>Buy at market anyway</b> is one click.</p>
         </details>
         <details>
           <summary>Which tokens does it work on?</summary>
-          <p>Any Solana token with a pool that CoinGecko tracks and a few hours of trading history. The backtest covers established meme coins. Fresh launches were not tested, so pools under 3 days old get a warning. When a token has at least five pumps of its own, the reading uses that token's history. Otherwise it uses the 199 coin baseline.</p>
+          <p>Any Solana token with a pool that CoinGecko tracks and a few hours of trading history. The backtest covers established meme coins. Fresh launches were not tested, so pools under 3 days old get an amber flag and pools under a day old get a red one. When a token has at least five pumps of its own, the reading uses that token's history. Otherwise it uses the numbers from all 675 pumps.</p>
+        </details>
+        <details>
+          <summary>Does it check if the token is safe?</summary>
+          <p>It runs three quick checks before it tells you to wait: how much money sits in the pool, how old the pool is, and how much of the supply the top 10 wallets hold. The data comes from CoinGecko. The green, amber and red calls are ours. If any check is red we say don't buy at all, and we will not set an order. It is a gate for the timing call, not a full scam audit.</p>
         </details>
         <details>
           <summary>Is this financial advice?</summary>
@@ -667,10 +697,72 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22p
 
 <script src="/vendor/web3-1.98.0.iife.min.js" integrity="sha384-1/Ll6ABlJDlMx1URcif2stL9Fxod/1rg71YHzGqTl6Bwzi0Vq993Jt/oVLFXfUgQ" crossorigin="anonymous"></script>
 <script>
-// Baseline measured offline (spikes/001-signal-oos/analyze_pro.py): 199 CoinGecko "Solana Meme" tokens, hourly pool candles,
-// fitted before the last 30 days, checked on the last 30 days (out of sample), token-clustered bootstrap CI.
+// The rules (backtest numbers, pump test, safety chips, verdict) live in lib/verdict.js. The block below is its mirror.
+/*VERDICT-BEGIN mirrored from lib/verdict.js by scripts/sync-verdict.mjs. Do not edit here.*/
 const BASE = {n:675, lower:0.61, ci:'58-65%', median:-0.029, dip:-0.08, fill:0.57, edge:0.025, allLower:0.54, tokens:95, universe:199, days:113};
-const TH = 0.15, H = 6;
+const TH = 0.15, H = 6, DIP = BASE.dip;
+const SAFE = {liqRed:20000, liqAmber:100000, ageRedDays:1, ageAmberDays:3, topRed:50, topAmber:30, gtRed:30, gtAmber:50, estDays:30, estLiq:1e6};
+const WORD = {cool:'Cool off.', hot:'Hot.', clear:'No pump.', avoid:'Don\u2019t buy at all.'};
+
+const candleAt = (rows,t) => {let lo=0,hi=rows.length;while(lo<hi){const md=(lo+hi)>>1;if(rows[md][0]<=t)lo=md+1;else hi=md}return lo?rows[lo-1]:null};
+const median = a => {const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+
+function events(o){
+  const ev=[]; let last=-1e12;
+  for(let i=H;i<o.length-H;i++){
+    if(o[i+H][0]-o[i][0]!==H*3600 || o[i][0]-o[i-H][0]!==H*3600) continue;
+    const pump=o[i][4]/o[i-H][4]-1; if(pump<TH || o[i][0]-last<H*3600) continue;
+    last=o[i][0]; let lo=Infinity; for(let k=i+1;k<=i+H;k++) lo=Math.min(lo,o[k][3]);
+    ev.push({i,ts:o[i][0],pump,fwd:o[i+H][4]/o[i][4]-1,dip:lo/o[i][4]-1});
+  }
+  return ev;
+}
+
+const money = v => v>=1e9? '$'+(v/1e9).toFixed(1)+'B' : v>=1e6? '$'+(v/1e6).toFixed(1)+'M' : v>=1e3? '$'+Math.round(v/1e3)+'k' : '$'+Math.round(v);
+const num = v => v===null||v===undefined||v===''||!isFinite(+v) ? null : +v;
+
+function safety(inp, now){
+  inp=inp||{}; now=now||Date.now();
+  const chips=[], red=[];
+  const liq=num(inp.reserveUsd);
+  if(liq===null) chips.push({key:'liq',label:'Liquidity',level:'na',value:'n/a',text:'No data'});
+  else { const level=liq<SAFE.liqRed?'red':liq<SAFE.liqAmber?'amber':'green';
+    chips.push({key:'liq',label:'Liquidity',level,value:money(liq),text:level==='red'?'Too thin. You may not get out.':level==='amber'?'Thin. Keep it small.':'Enough to get in and out'});
+    if(level==='red') red.push('its pool holds only '+money(liq)); }
+  const t=inp.createdAt?(typeof inp.createdAt==='number'?inp.createdAt:Date.parse(inp.createdAt)):NaN;
+  if(!isFinite(t)) chips.push({key:'age',label:'Pool age',level:'na',value:'n/a',text:'No data'});
+  else { const d=Math.max(0,(now-t)/864e5), level=d<SAFE.ageRedDays?'red':d<SAFE.ageAmberDays?'amber':'green';
+    const value=d<1?Math.max(1,Math.round(d*24))+'h':d<60?Math.floor(d)+(Math.floor(d)===1?' day':' days'):d<730?Math.round(d/30)+' months':Math.round(d/365)+' years';
+    chips.push({key:'age',label:'Pool age',level,value,text:level==='red'?'Brand new. Anything can happen.':level==='amber'?'Young. Not tested by our numbers.':'Has been trading a while'});
+    if(level==='red') red.push('the pool is less than a day old'); }
+  const top=num(inp.top10), gs=num(inp.gtScore);
+  if(top!==null){ const est=isFinite(t) && (now-t)/864e5>=SAFE.estDays && liq!==null && liq>=SAFE.estLiq;
+    const level=top>SAFE.topRed?(est?'amber':'red'):top>SAFE.topAmber?'amber':'green';
+    chips.push({key:'hold',label:'Top 10 holders',level,value:Math.round(top)+'%',text:level==='red'?'A few wallets own most of it':level==='amber'?(top>SAFE.topRed?'Concentrated, but a big old pool':'Fairly concentrated'):'Spread across many wallets'});
+    if(level==='red') red.push('ten wallets hold '+Math.round(top)+'% of it'); }
+  else if(gs!==null){ const level=gs<SAFE.gtRed?'red':gs<SAFE.gtAmber?'amber':'green';
+    chips.push({key:'hold',label:'GT Score',level,value:String(Math.round(gs)),text:level==='red'?'Very low score on CoinGecko':level==='amber'?'Middling score on CoinGecko':'Solid score on CoinGecko'});
+    if(level==='red') red.push('its GT Score on CoinGecko is '+Math.round(gs)); }
+  else chips.push({key:'hold',label:'Top 10 holders',level:'na',value:'n/a',text:'No data'});
+  return {chips, red, ok:!red.length, reason:red.length?(r=>r[0].toUpperCase()+r.slice(1))(red.join(' and '))+'.':''};
+}
+
+function verdict(o, price, safe, now){
+  if(!o || o.length<H+2) throw new Error('Not enough history yet for this pool');
+  const last=o[o.length-1]; price=+price||last[4];
+  const ref=candleAt(o,last[0]-H*3600);
+  if(!ref || last[0]-H*3600-ref[0]>2*3600) throw new Error('Gap in this pool\'s recent candles, try again in an hour');
+  const ch6=price/ref[4]-1;
+  if(!isFinite(ch6) || !(price>0)) throw new Error('No usable price for this pool');
+  const ev=events(o), own=ev.length>=5, cheaper=ev.filter(e=>e.fwd<0).length;
+  const lower=own? cheaper/ev.length : BASE.lower, med=own? median(ev.map(e=>e.fwd)) : BASE.median;
+  const pumped=ch6>=TH, runner=pumped && own && lower<BASE.allLower;
+  const sf=safety(safe, now);
+  const code=!sf.ok? 'avoid' : pumped? (runner?'hot':'cool') : 'clear';
+  return {code, word:WORD[code], heat:code==='clear'?'cold':'hot', pumped, runner, ch6, price, wait:price*(1+DIP), refTs:ref[0],
+    ev, own, lower, med, pumps:ev.length, cheaper, safety:sf, canOrder:sf.ok};
+}
+/*VERDICT-END*/
 const GT = '/gt'; // server-side cached proxy to CoinGecko onchain API (see server.py)
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const $ = s => document.querySelector(s);
@@ -942,7 +1034,7 @@ async function gt(path){
   if(c){const j=JSON.parse(c); if(Date.now()-j.t<60000) return j.v;}
   const r = await fetch(GT+path,{headers:{accept:'application/json'}});
   if(!r.ok) throw new Error(r.status===429?'CoinGecko rate limit, try again in a minute':'CoinGecko error '+r.status);
-  const v = await r.json(); sessionStorage.setItem(k,JSON.stringify({t:Date.now(),v})); return v;
+  const v = await r.json(); try{sessionStorage.setItem(k,JSON.stringify({t:Date.now(),v}))}catch(e){} return v;
 }
 async function loadHot(){
   try{
@@ -958,23 +1050,13 @@ async function loadHot(){
     const chip=t=>`<button class="tk" data-m="${esc(t.mint)}">${img(t.img)}<div><b>${esc(t.sym)}</b><span>${t.px?usd(t.px)+' ':''}<span class="${t.ch>=0?'up':'dn'}">${t.ch>=0?'+':''}${t.ch.toFixed(1)}%</span> · 6h</span></div></button>`;
     const row=out.slice(0,14).map(chip).join('');
     $('#hot').innerHTML=row+row;
-    const hot=out.filter(t=>t.ch>=TH*100).slice(0,3);
-    $('#tryhot').innerHTML=`<span class="lbl">${hot.length?'Pumping now':'Trending now'}</span>`+(hot.length?hot:out.slice(0,3)).map((t,i)=>`<button class="tw" type="button" data-m="${esc(t.mint)}"${i===0?' id="tryBtn"':''}>${esc(t.sym)} <b>${t.ch>=0?'+':''}${t.ch.toFixed(0)}%</b></button>`).join('');
+    const hot=out.filter(t=>t.ch>=TH*100).slice(0,5);
+    $('#tryhot').innerHTML=`<span class="lbl">${hot.length?'Pumping right now':'Trending now'}</span>`+(hot.length?hot:out.slice(0,5)).map((t,i)=>`<button class="tw" type="button" data-m="${esc(t.mint)}"${i===0?' id="tryBtn"':''}>${esc(t.sym)} <b>${t.ch>=0?'+':''}${t.ch.toFixed(0)}%</b></button>`).join('');
     document.querySelectorAll('.tk,.tw[data-m]').forEach(b=>b.onclick=()=>{$('#mint').value=b.dataset.m;check(b.dataset.m)});
+    return hot.map(t=>t.mint);
   }catch(e){$('#hot').innerHTML='<span class="lbl" style="padding:22px 34px">'+esc(e.message)+'</span>';$('#tryhot').innerHTML=''}
+  return [];
 }
-function events(o){
-  const ev=[]; let last=-1e12;
-  for(let i=H;i<o.length-H;i++){
-    if(o[i+H][0]-o[i][0]!==H*3600 || o[i][0]-o[i-H][0]!==H*3600) continue;
-    const pump=o[i][4]/o[i-H][4]-1; if(pump<TH || o[i][0]-last<H*3600) continue;
-    last=o[i][0]; let lo=Infinity; for(let k=i+1;k<=i+H;k++) lo=Math.min(lo,o[k][3]);
-    ev.push({i,ts:o[i][0],pump,fwd:o[i+H][4]/o[i][4]-1,dip:lo/o[i][4]-1});
-  }
-  return ev;
-}
-const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
-
 /* ---------- shareable address: /t/<mint> is a Pages Function that serves this page with per-token og tags.
    crawlers never see a #hash, so after a read the address bar becomes /t/<mint>. the old #<mint> links still work,
    and stay in use where the function does not exist (file://, a plain local server) ---------- */
@@ -987,10 +1069,10 @@ function setAddr(mint){
   catch(e){ try{history.replaceState(null,'','#'+mint)}catch(_){} }
 }
 function shareInfo(){
-  const s=state, link=SHARE_ORIGIN+'/t/'+s.mint, hot=s.ch6>=TH, warm=!hot&&s.ch6>=0.05;
+  const s=state, link=SHARE_ORIGIN+'/t/'+s.mint, code=s.v.code;
   const raw=String(s.ta.symbol||'').trim(), sym=/^[A-Za-z][A-Za-z0-9_]{0,14}$/.test(raw)?'$'+raw.toUpperCase():(raw.slice(0,16)||'This token');
   const m=pctf(s.ch6,0);
-  const text=hot?`${sym} pumped ${m} in 6h. cool-off says: cool off.`:warm?`${sym} is up ${m} in 6h. cool-off says: warm.`:`${sym} moved ${m} in 6h. cool-off says: all clear.`;
+  const text=code==='cool'?`${sym} pumped ${m} in 6h. cool-off says: cool off.`:code==='hot'?`${sym} pumped ${m} in 6h. cool-off says: hot, its pumps kept running.`:code==='avoid'?`${sym} moved ${m} in 6h. cool-off says: don't buy at all.`:`${sym} moved ${m} in 6h. cool-off says: no pump, buy normally.`;
   return {link,text,x:'https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(link)};
 }
 async function copyText(t){
@@ -1008,58 +1090,92 @@ function setShare(){
     c.textContent=ok?'Link copied':'Copy failed'; c.classList.toggle('ok',ok); clearTimeout(tm); tm=setTimeout(()=>{c.textContent='Copy link';c.classList.remove('ok')},1800) };
 }
 
+/* one reading: token -> top pool -> 1000 hourly candles + token info (3 CoinGecko calls through /gt). the rules are verdict() */
+let readSeq=0, userActed=false;
+async function read(mint){
+  const tk = await gt(`/networks/solana/tokens/${mint}?include=top_pools`);
+  const ta = tk.data.attributes, pools = tk.included||[];
+  if(!pools.length) throw new Error('No pool found for this token on CoinGecko');
+  const pa = pools[0].attributes, pool = pa.address, pname = pa.name;
+  const [oh,info] = await Promise.all([gt(`/networks/solana/pools/${pool}/ohlcv/hour?aggregate=1&limit=1000&currency=usd&token=${mint}`), gt(`/networks/solana/tokens/${mint}/info`).catch(()=>null)]);
+  const o = oh.data.attributes.ohlcv_list.slice().sort((a,b)=>a[0]-b[0]);
+  const ia = info&&info.data&&info.data.attributes, hd = ia&&ia.holders&&ia.holders.distribution_percentage;
+  const v = verdict(o, +ta.price_usd, {reserveUsd:pa.reserve_in_usd, createdAt:pa.pool_created_at, top10:hd&&hd.top_10, gtScore:ia&&ia.gt_score}, Date.now());
+  return {mint,ta,pool,pname,o,v,ev:v.ev,price:v.price,ch6:v.ch6,lower:v.lower,med:v.med,dip:BASE.dip,wait:v.wait,own:v.own};
+}
 async function check(mint){
-  mint=mint.trim(); if(!mint) return;
+  mint=mint.trim(); if(!mint) return; userActed=true; const my=++readSeq;
   $('#loading').style.display='flex'; $('.spin').style.display=''; $('#loadtxt').textContent='Reading pool candles from CoinGecko…'; $('#status').textContent='';
   try{
-    const tk = await gt(`/networks/solana/tokens/${mint}?include=top_pools`);
-    const ta = tk.data.attributes, pools = tk.included||[];
-    if(!pools.length) throw new Error('No pool found for this token on CoinGecko');
-    const pool = pools[0].attributes.address, pname = pools[0].attributes.name;
-    const oh = await gt(`/networks/solana/pools/${pool}/ohlcv/hour?aggregate=1&limit=1000&currency=usd&token=${mint}`);
-    const o = oh.data.attributes.ohlcv_list.slice().sort((a,b)=>a[0]-b[0]);
-    if(o.length<H+2) throw new Error('Not enough history yet for this pool');
-    const price = +ta.price_usd || o.at(-1)[4], ref = candleAt(o, o.at(-1)[0]-H*3600), ch6 = (()=>{ if(!ref || o.at(-1)[0]-H*3600-ref[0]>2*3600) throw new Error('Gap in this pool\'s recent candles, try again in an hour'); return price/ref[4]-1 })(), ev = events(o), own = ev.length>=5;
-    const lower = own? ev.filter(e=>e.fwd<0).length/ev.length : BASE.lower;
-    const med = own? median(ev.map(e=>e.fwd)) : BASE.median;
-    state={mint,ta,pool,pname,o,ev,price,ch6,lower,med,dip:BASE.dip,wait:price*(1+BASE.dip),own};
-    $('#loading').style.display='none'; render(); drawChart(); setAddr(mint);
+    const s=await read(mint); if(my!==readSeq) return;
+    state=s; $('#loading').style.display='none'; render(); drawChart(); setAddr(mint);
     setTimeout(()=>$('#result').scrollIntoView({behavior:'smooth',block:'start'}),900);
-  }catch(e){ $('#loadtxt').textContent='⚠ '+e.message; $('.spin').style.display='none' }
+  }catch(e){ if(my===readSeq){ $('#loadtxt').textContent='⚠ '+e.message; $('.spin').style.display='none' } }
+}
+/* first visit, no token in the address: show a live pumped token as an example. the address bar is left alone */
+const FALLBACK_MINT='DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'; // Bonk: always has a pool and history
+async function autoExample(mints){
+  let pick=null, second=null;
+  for(const m of mints.slice(0,5)){
+    if(userActed) return;
+    try{ const s=await read(m); if(s.v.code==='cool'&&s.o.length>=72){pick=s;break} if(!second&&s.v.code==='hot') second=s }catch(e){}
+  }
+  pick=pick||second;
+  if(!pick){ try{ pick=await read(FALLBACK_MINT) }catch(e){ return } }
+  if(userActed) return;
+  pick.auto=true; state=pick; render(); drawChart();
 }
 
+const amtNow=()=>{const v=+$('#amt2').value; return v>0?v:100};
+const dollars=x=>'$'+(x>=100||Math.abs(x-Math.round(x))<0.005?Math.round(x).toLocaleString('en-US'):x.toFixed(2));
+function moneyLine(){
+  const s=state; if(!s) return; const v=s.v, a=amtNow(), sym=esc(s.ta.symbol), per=`about <b>${dollars(a*BASE.edge)}</b> on ${dollars(a)}`;
+  $('#mq').textContent=v.code==='avoid'?'Thinking of putting in':'Buying';
+  $('#mtxt').innerHTML=v.code==='cool'?`now? Across ${BASE.n} pumps, waiting beat buying by ${(BASE.edge*100).toFixed(1)}% on average: ${per}.`
+    :v.code==='hot'?`now? Across ${BASE.n} pumps, waiting beat buying by ${(BASE.edge*100).toFixed(1)}% on average, ${per}. This pool has not followed that pattern.`
+    :v.code==='avoid'?`here? Our advice is to skip this one. No price makes it a good wait.`
+    :`now? There is no pump to wait out, so waiting has no measured edge right now.`;
+  $('#mown').innerHTML=v.pumps===1?`On ${sym}: its one past pump <b>${v.cheaper?'was':'was not'} cheaper 6h later</b>.`:v.pumps?`On ${sym}: <b>${v.cheaper} of its last ${v.pumps} pumps</b> ${v.cheaper===1?'was':'were'} cheaper 6h later.`:`On ${sym}: no past 15% pumps on record yet.`;
+}
 function render(){
-  const s=state, hot=s.ch6>=TH, warm=!hot&&s.ch6>=0.05;
-  setHeat(hot?'hot':warm?'warm':'cold');
+  const s=state, v=s.v, code=v.code, sym=esc(s.ta.symbol), up=pctf(s.ch6,0);
+  setHeat(v.heat);
   setProfile(s.o.slice(-48).map(r=>r[4]));
-  $('#pctk').textContent=`FIG. 1 · ${s.ta.symbol}, LAST 48H`; $('#pct').textContent=`${pctf(s.ch6,0)} in six hours`;
+  $('#pctk').textContent=`FIG. 1 · ${s.ta.symbol}, LAST 48H`; $('#pct').textContent=`${up} in six hours`;
   $('#figWaitB').textContent=`${usd(s.wait)}, a cooler price`;
+  $('#readk').textContent=s.auto?(v.pumped?`Pumping right now: ${s.ta.symbol} · live example`:`Live example: ${s.ta.symbol}`):'The reading';
   $('#readtime').textContent=new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   $('#result').style.display='block';
-  $('#tok').innerHTML=`${img(s.ta.image_url)}<b>${esc(s.ta.symbol)}</b><span>${usd(s.price)} · ${esc(s.pname)}</span>`;
-  const src = s.own? `<b>${s.ev.length} times</b> in this pool's history` : `${BASE.n} pumps across ${BASE.tokens} Solana meme coins; this token ${s.ev.length?`has only ${s.ev.length} of its own`:'is too new to have its own'}`;
-  if(hot){
-    // a pool whose own pumps mostly kept running gets an honest "Hot." instead of "Cool off."
-    const runner = s.own && s.lower < BASE.allLower;
-    $('#word').textContent = runner ? 'Hot.' : 'Cool off.';
-    $('#why').innerHTML=(runner
-      ? `Up <b>${pctf(s.ch6,0)}</b> in six hours. This pool usually kept running after pumps: <b>cheaper six hours later only ${Math.round(s.lower*100)}% of the time</b> (${src}), below the ${Math.round(BASE.allLower*100)}% of a random hour. Across ${BASE.n} pumps in ${BASE.tokens} meme coins it was ${Math.round(BASE.lower*100)}%, so a cooler limit is a gamble on this one.`
-      : `Up <b>${pctf(s.ch6,0)}</b> in six hours. After moves like this it was <b>cheaper six hours later ${Math.round(s.lower*100)}% of the time</b> (${src}). A random hour is ${Math.round(BASE.allLower*100)}%.`)+(s.o.length<72?`<span class="warn">This pool is under 3 days old. Our numbers come from established meme coins; fresh launches were not tested.</span>`:'');
-    $('#otitle').textContent='Wait for it to cool';
-  }else if(warm){
-    $('#word').textContent='Warm.';
-    $('#why').innerHTML=`Up <b>${pctf(s.ch6,0)}</b> in six hours, below the +15% line. Waiting has no strong edge here. A cooler limit only costs you patience.`;
-    $('#otitle').textContent='Optional: a cooler entry';
-  }else{
-    $('#word').textContent='All clear.';
-    $('#why').innerHTML=`<b>${pctf(s.ch6,0)}</b> in six hours. Not a pump moment: at normal times "cheaper in 6h" is a coin flip (${Math.round(BASE.allLower*100)}%). Buy on your own thesis.`;
-    $('#otitle').textContent='No need to wait';
-  }
-  $('#nums').innerHTML=`<div><span class="lbl">6h later, median</span><b>${pctf(s.med)}</b></div><div><span class="lbl">Fills at wait</span><b>${Math.round(BASE.fill*100)}%</b></div><div><span class="lbl">Avg better entry</span><b style="color:var(--green)">${pctf(BASE.edge)}</b></div><div><span class="lbl">Pumps seen</span><b>${s.ev.length}</b></div>`;
+  $('#tok').innerHTML=`${img(s.ta.image_url)}<b>${sym}</b><span>${usd(s.price)} · ${esc(s.pname)}</span>`;
+  $('#word').textContent=v.word; $('#word').classList.toggle('long',code==='avoid');
+  const src = s.own? `<b>${v.pumps} pumps</b> in this pool's own history` : `${BASE.n} pumps across ${BASE.tokens} Solana meme coins. This token ${v.pumps?`has only ${v.pumps} of its own`:'is too new to have its own'}`;
+  const young = s.o.length<72&&code!=='avoid'?`<span class="warn">This pool has under 3 days of candles. Our numbers come from established meme coins. Fresh launches were not tested.</span>`:'';
+  $('#why').innerHTML = code==='avoid'
+    ? `${esc(v.safety.reason)} A cheaper price does not fix that, so we will not set an order on it. It moved <b>${up}</b> in six hours.`
+    : code==='cool'
+    ? `Up <b>${up}</b> in six hours. After pumps like this, the price was <b>lower six hours later ${Math.round(s.lower*100)}% of the time</b> (${src}). So set a buy 8% lower and wait.`+young
+    : code==='hot'
+    ? `Up <b>${up}</b> in six hours. But this pool usually kept running after its pumps: it was <b>cheaper six hours later only ${Math.round(s.lower*100)}% of the time</b> (${src}). A lower buy order is a gamble on this one.`+young
+    : `<b>${up}</b> in six hours. ${s.ch6>=0.05?'It is up a little, but below our 15% line. ':''}That is not a pump, so there is nothing to wait out. Buy normally, on your own view of the token.`;
+  moneyLine();
+  $('#safe').innerHTML=`<span class="lbl">Safe to wait on?</span><div class="chips">`+v.safety.chips.map(c=>`<div class="sc ${c.level}"><span class="k">${esc(c.label)}</span><b>${esc(c.value)}</b><span class="t">${esc(c.text)}</span></div>`).join('')
+    +`</div><small>Our own three checks, built on CoinGecko pool and holder data. They are not a CoinGecko rating. Any red one means we say don't buy.</small>`;
+  $('#nums').innerHTML=`<div><span class="lbl">6h after a pump</span><b>${pctf(s.med)}</b></div><div><span class="lbl">Order filled</span><b>${Math.round(BASE.fill*100)}%</b></div><div><span class="lbl">Waiting won by</span><b style="color:var(--green)">${pctf(BASE.edge)}</b></div><div><span class="lbl">Pumps here</span><b>${v.pumps}</b></div>`;
+  $('#otitle').textContent=code==='avoid'?'Skip this one':code==='cool'?'Wait for it to cool':code==='hot'?'A lower buy, if you must':'Buy normally';
+  $('#order').classList.toggle('no',!v.canOrder);
   $('#wait').textContent=usd(s.wait); $('#waitd').textContent=`${pctf(s.dip,0)} from now`;
-  $('#limit').textContent = wallet? `Set limit at ${usd(s.wait)}` : `Connect & set limit at ${usd(s.wait)}`;
+  $('#limit').disabled=!v.canOrder;
+  $('#limit').textContent = !v.canOrder? 'No order on this token' : wallet? `Set limit at ${usd(s.wait)}` : `Connect & set limit at ${usd(s.wait)}`;
+  $('#market').textContent=code==='clear'?'Buy at market now':'Buy at market anyway';
   $('#market').onclick=()=>window.open(`https://jup.ag/swap/USDC-${s.mint}`,'_blank');
-  $('#foot').innerHTML=`Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a>: onchain hourly candles for ${esc(s.pname)}, ${Math.round((s.o.at(-1)[0]-s.o[0][0])/86400)} days. Backtest on ${BASE.universe} CoinGecko Solana Meme coins: after a 15%+ pump, cheaper 6h later ${Math.round(BASE.lower*100)}% of the time (95% CI ${BASE.ci}) vs ${Math.round(BASE.allLower*100)}% at random hours. Misses count as buying 6h later at the worse price; some ran +100%. <a href="/proof.html">See the proof</a>. Not financial advice.`;
+  $('#shB').style.display=v.canOrder?'':'none';
+  $('#foot').innerHTML=`Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a>: onchain hourly candles for ${esc(s.pname)} (${Math.round((s.o.at(-1)[0]-s.o[0][0])/86400)} days), pool liquidity, pool age and holder share. The verdict and the safety checks are Cool-Off's own. They are not CoinGecko fields. Backtest on ${BASE.universe} CoinGecko Solana Meme coins. Orders that never filled count as buying 6h later at the higher price, and the worst pump ran another +94%. <a href="/proof.html">See the proof</a>. Not financial advice.`;
+  const al=$('#autoline');
+  if(s.auto){ al.style.display='block';
+    al.innerHTML=`<span class="lbl">${v.pumped?'Pumping right now':'Live example'}</span><b>${sym}</b> is ${s.ch6>=0?'up':'down'} ${pctf(Math.abs(s.ch6),0).slice(1)} in 6h. <em>${esc(v.word)}</em> `
+      +(code==='cool'?`A buy 8% lower sits at <b>${usd(s.wait)}</b>. `:code==='hot'?`Its pumps usually kept running. `:'')+`<a href="#result" id="alGo">See the full reading ↓</a>`;
+    $('#alGo').onclick=e=>{e.preventDefault();$('#result').scrollIntoView({behavior:'smooth',block:'start'})};
+  } else al.style.display='none';
   setShare();
 }
 
@@ -1082,11 +1198,16 @@ function drawChart(){
     g.fillStyle=col('--verm'); g.beginPath(); g.arc(x0,y0,4,0,7); g.fill(); g.strokeStyle='#f1ede4'; g.lineWidth=1.2; g.stroke();
   }
   const xe=X(o.length-1), yn=Y(o.at(-1)[4]); let yw=Y(s.wait); if(Math.abs(yw-yn)<16) yw=yn+16;
-  g.setLineDash([4,4]); g.strokeStyle=col('--blue'); g.lineWidth=1.3; g.beginPath(); g.moveTo(xe-140,Y(s.wait)); g.lineTo(xe+6,Y(s.wait)); g.stroke(); g.setLineDash([]);
+  g.setLineDash([4,4]); g.strokeStyle=col('--blue'); g.lineWidth=1.3; g.beginPath(); g.moveTo(Math.max(8,xe-Math.max(140,(W-R)*.45)),Y(s.wait)); g.lineTo(xe+6,Y(s.wait)); g.stroke(); g.setLineDash([]);
   g.font='500 12px "IBM Plex Mono", monospace'; g.textAlign='left';
-  g.fillStyle=col('--blue'); g.fillText('wait '+usd(s.wait),xe+12,yw+4);
+  g.fillStyle=col('--blue'); if(s.v.canOrder) g.fillText('wait '+usd(s.wait),xe+12,yw+4);
   g.fillStyle=col('--heat'); g.beginPath(); g.arc(xe,yn,5,0,7); g.fill();
   g.fillStyle='#16140f'; g.fillText('now '+usd(s.price),xe+12,yn+4);
+  if(s.v.pumped){ // the pump happening now: its six hours inked in vermilion, with a flag
+    const i0=Math.max(0,o.findIndex(r=>r[0]>=s.v.refTs)); g.strokeStyle=col('--verm'); g.lineWidth=2.6; g.beginPath();
+    for(let i=i0;i<o.length;i++) i===i0?g.moveTo(X(i),Y(o[i][4])):g.lineTo(X(i),Y(o[i][4])); g.stroke();
+    const fy=Math.max(14,yn-34); g.lineWidth=1; g.beginPath(); g.moveTo(xe,yn-7); g.lineTo(xe,fy+4); g.stroke();
+    g.fillStyle=col('--verm'); g.textAlign='right'; g.font='500 12px "IBM Plex Mono", monospace'; g.fillText('the pump, '+pctf(s.ch6,0)+' in 6h',xe+R-6>W?W-4:xe+R-6,fy); g.textAlign='left'; }
   const spanH=(o.at(-1)[0]-o[0][0])/3600;
   g.fillStyle='#6f695e'; g.font='12px "IBM Plex Mono", monospace'; g.fillText(spanH>=48?Math.round(spanH/24)+' days ago':Math.round(spanH)+'h ago',4,Hh-6);
   $('#chartnote').textContent=`${shown} in view · ${s.ev.filter(e=>e.fwd<0).length}/${s.ev.length} cheaper 6h later`;
@@ -1101,12 +1222,16 @@ async function connect(quiet){
   if(state) render(); if(quiet!==true) record(wallet); return wallet;
 }
 $('#wbtn').onclick=connect;
-document.querySelectorAll('.amt .q button').forEach(b=>b.onclick=()=>$('#usd').value=b.dataset.v);
+/* one amount for the money line and the order, remembered on this device */
+function setAmt(v,from){ v=Math.max(0,Math.round(+v||0)); if(from!=='usd') $('#usd').value=v||''; if(from!=='amt2') $('#amt2').value=v||''; if(v>=1){ try{localStorage.setItem('co_amt',String(v))}catch(e){} } moneyLine() }
+{ let v=100; try{ const q=+localStorage.getItem('co_amt'); if(q>=1&&q<=1e6) v=q }catch(e){} $('#usd').value=v; $('#amt2').value=v }
+$('#usd').oninput=()=>setAmt($('#usd').value,'usd'); $('#amt2').oninput=()=>setAmt($('#amt2').value,'amt2');
+document.querySelectorAll('.amt .q button').forEach(b=>b.onclick=()=>setAmt(b.dataset.v));
 $('#limit').onclick=async()=>{
-  const s=state, btn=$('#limit'); if(!s) return; $('#status').className='status';
+  const s=state, btn=$('#limit'); if(!s||!s.v.canOrder) return; $('#status').className='status';
   try{
     if(!wallet && !(await connect(true))) return;
-    const amt=Math.max(5,+$('#usd').value||25), dec=+s.ta.decimals;
+    const amt=Math.max(5,+$('#usd').value||100), dec=+s.ta.decimals;
     const taking=BigInt(Math.floor(amt/s.wait*10**Math.min(dec,9)))*10n**BigInt(Math.max(0,dec-9));
     btn.disabled=true; $('#status').textContent='Building order with Jupiter…';
     const r=await fetch('https://lite-api.jup.ag/trigger/v1/createOrder',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -1122,7 +1247,7 @@ $('#limit').onclick=async()=>{
     $('#status').className='status ok';
     $('#status').innerHTML=`✓ Limit set: $${amt} → ${esc(s.ta.symbol)} at ${usd(s.wait)}, expires in 6 hours. <a target="_blank" href="https://solscan.io/tx/${encodeURIComponent(ex.signature)}">Solscan</a>`;
   }catch(e){ $('#status').textContent='⚠ '+e.message }
-  finally{ btn.disabled=false }
+  finally{ btn.disabled=!(state&&state.v.canOrder) }
 };
 
 /* ---------- personal FOMO record ---------- */
@@ -1148,11 +1273,10 @@ function buysFromTx(tx,owner){
   if(!(sol<-0.001||[...QUOTES].some(q=>(post[q]||0)<(pre[q]||0)))) return [];
   return [...new Set([...Object.keys(pre),...Object.keys(post)])].filter(x=>!QUOTES.has(x)&&(post[x]||0)-(pre[x]||0)>0).map(x=>[x,(post[x]||0)-(pre[x]||0)]);
 }
-const candleAt=(rows,t)=>{let lo=0,hi=rows.length;while(lo<hi){const md=(lo+hi)>>1;if(rows[md][0]<=t)lo=md+1;else hi=md}return lo?rows[lo-1]:null};
 async function fomoRecord(owner,progress){
   const t0=Date.now();
   let buys=[], failed=0, scanned=0, via='rpc';
-  if(ONLINE){ // parsed swap history from our server (Helius): one request instead of hundreds
+  if(/^https?:$/.test(location.protocol)){ // parsed swap history from our server (Helius): one request instead of hundreds. a plain static server has no /swaps and falls through to RPC
     progress&&progress('Reading your swaps…');
     try{const r=await fetch('/swaps?address='+encodeURIComponent(owner)), j=await r.json();
       if(r.ok&&Array.isArray(j.buys)){ via='helius'; buys=j.buys; scanned=j.scanned-j.recent;
@@ -1205,25 +1329,32 @@ async function fomoRecord(owner,progress){
     fomo_cheaper6h:fomo.filter(b=>b.fwd6h<0).length,fomo_usd:r2(fomo.reduce((s,b)=>s+b.usd,0)),
     fomo_tax_usd:r2(fomo.reduce((s,b)=>s-b.usd*b.fwd6h,0)),secs:(Date.now()-t0)/1000,list:out.sort((a,b)=>b.ts-a.ts).slice(0,40)};
 }
-async function record(addr){
-  const R=$('#record'); R.style.display='block'; $('#rk').textContent='Your FOMO record · '+addr.slice(0,4)+'…'+addr.slice(-4);
-  $('#rline').textContent='Reading your swaps…'; $('#rwhy').textContent='Wallet history from Solana, prices from CoinGecko pool candles.'; $('#rbuys').innerHTML=''; $('#taxbox').innerHTML='';
+// a real wallet picked from recent buyers of trending meme pools (not ours, not a bot): shows the record without connecting
+const SAMPLE_WALLET='AtBUu4zi4d1Ljb7Yszf5Q5wk8zY7AK1C3cVpm1gm9pYS';
+async function record(addr,sample){
+  const R=$('#record'), short=addr.slice(0,4)+'…'+addr.slice(-4), who=sample?'This wallet':'You', whose=sample?'its':'your';
+  R.style.display='block'; $('#rk').textContent=(sample?'Sample wallet · FOMO record · ':'Your FOMO record · ')+short;
+  $('#rline').textContent=sample?'Reading the sample wallet\'s swaps…':'Reading your swaps…'; $('#rwhy').textContent='Wallet history from Solana, prices from CoinGecko pool candles.'; $('#rbuys').innerHTML=''; $('#taxbox').innerHTML='';
   setTimeout(()=>R.scrollIntoView({behavior:'smooth',block:'start'}),100);
   try{
-    const r=await fomoRecord(addr,m=>$('#rline').textContent=m);
+    const r=await fomoRecord(addr,m=>$('#rline').textContent=sample?m.replace('your','its'):m);
     if(!r.priced_buys){ $('#rline').textContent='No buys we could price yet.'; $('#rwhy').textContent=`Read ${r.scanned_tx} transactions${r.failed_tx?` (${r.failed_tx} unreadable)`:''}: ${r.raw_buys} token buys, none on a pool CoinGecko has hourly candles for around the time of the buy.`; return }
-    const f=r.fomo_buys, tax=r.fomo_tax_usd;
-    $('#rline').innerHTML = f? `You bought right after a pump <span class="h">${f} of ${r.priced_buys}</span> times.` : `<span class="c">Zero FOMO buys</span> in your last ${r.priced_buys}.`;
-    $('#rwhy').innerHTML = f? `${r.fomo_cheaper6h} of those ${f} were cheaper six hours later. Compared with buying the same amount 6h later, on $${r.fomo_usd.toFixed(2)} of FOMO buys:` : 'You did not chase 15%+ pumps in this window. Keep it that way.';
-    if(f) $('#taxbox').innerHTML=`<div class="lbl">${tax>=0?'FOMO tax paid':'Waiting would have cost'}</div><b style="color:${tax>=0?'var(--verm)':'var(--green)'}">$${Math.abs(tax).toFixed(2)}</b>`;
-    $('#rbuys').innerHTML=r.list.filter(b=>b.fwd6h!==null).slice(0,8).map(b=>`<div class="buy">${img(b.image)}<span><b>${esc(b.symbol)}</b> · ${new Date(b.ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span><span class="usd">$${b.usd.toFixed(b.usd<10?2:0)}</span><span class="tag ${b.fomo?'':'calm'}">${b.fomo?'after '+pctf(b.pump6h,0):'calm buy'}</span><span style="color:${b.fwd6h<0?'var(--green)':'var(--ochre)'}">6h ${pctf(b.fwd6h,0)}</span></div>`).join('');
+    const f=r.fomo_buys, tax=r.fomo_tax_usd, m2=v=>'$'+(Math.abs(v)<100?Math.abs(v).toFixed(2):Math.round(Math.abs(v)).toLocaleString('en-US'));
+    $('#rline').innerHTML = f? `${who} bought right after a pump <span class="h">${f} of ${r.priced_buys}</span> times.` : `<span class="c">Zero FOMO buys</span> in ${whose} last ${r.priced_buys}.`;
+    $('#rwhy').innerHTML = f? `${r.fomo_cheaper6h} of those ${f} were cheaper six hours later. ${who} put ${m2(r.fomo_usd)} into those buys. `
+        +(tax>=0?`<b>Waiting 6h would have saved about ${m2(tax)}.</b>`:`<b>Waiting 6h would have cost about ${m2(tax)} more.</b> This time the pumps kept running, and we say so.`)
+        +(sample?' This is a real wallet we picked as an example. Connect or paste yours to see your own.':'')
+      : `${who} did not chase 15%+ pumps in this window.${sample?'':' Keep it that way.'}`;
+    if(f) $('#taxbox').innerHTML=`<div class="lbl">${tax>=0?'Waiting would have saved':'Waiting would have cost'}</div><b style="color:${tax>=0?'var(--verm)':'var(--green)'}">${m2(tax)}</b>`;
+    $('#rbuys').innerHTML=r.list.filter(b=>b.fwd6h!==null).sort((a,b)=>(b.fomo-a.fomo)||(b.ts-a.ts)).slice(0,8).map(b=>`<div class="buy">${img(b.image)}<span><b>${esc(b.symbol)}</b> · ${new Date(b.ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span><span class="usd">$${b.usd.toFixed(b.usd<10?2:0)}</span><span class="tag ${b.fomo?'':'calm'}">${b.fomo?'after '+pctf(b.pump6h,0):'calm buy'}</span><span style="color:${b.fwd6h<0?'var(--green)':'var(--ochre)'}">6h ${pctf(b.fwd6h,0)}</span></div>`).join('');
   }catch(e){ $('#rline').textContent='Could not read this wallet.'; $('#rwhy').textContent=e.message }
 }
+document.querySelectorAll('#sampleBtn,#xsample').forEach(b=>b.onclick=()=>record(SAMPLE_WALLET,true));
 $('#mineBtn').onclick=async()=>{ const v=$('#mint').value.trim(); const addr = (v.length>=32 && !(state&&v===state.mint)) ? v : (wallet || await connect(true)); if(addr) record(addr) };
 
 $('#f').onsubmit=e=>{e.preventDefault();check($('#mint').value)};
-loadHot();
-{ const boot=PATH_MINT||(location.hash.length>30?location.hash.slice(1):''); if(boot){ $('#mint').value=boot; check(boot) } }
+{ const boot=PATH_MINT||(location.hash.length>30?location.hash.slice(1):''); const hot=loadHot();
+  if(boot){ $('#mint').value=boot; check(boot) } else hot.then(autoExample) }
 addEventListener('resize',()=>state&&drawChart());
 </script>
 <script>
@@ -1501,7 +1632,7 @@ addEventListener('resize',()=>state&&drawChart());
        and released once it is actually on screen (check() scrolls to it a moment later) ---- */
     (function(){
       const res=$('#result'),word=$('#word'),tok=$('#tok');if(!res||!word||!tok)return;
-      [['#result>.sechead',0],['#tok',80],['#word',170],['#why',430],['#nums',600],['#share',720],['.order',380]].forEach(q=>{const el=$(q[0]);if(el){el.classList.add('m-a');el.style.setProperty('--d',q[1]+'ms')}});
+      [['#result>.sechead',0],['#tok',80],['#word',170],['#why',430],['#money',500],['#safe',560],['#nums',640],['#share',720],['.order',380]].forEach(q=>{const el=$(q[0]);if(el){el.classList.add('m-a');el.style.setProperty('--d',q[1]+'ms')}});
       let key='',timer=0,cleanup=0,due=0;
       // the chart and the small print sit lower: if they share the screen with the verdict they wait for it
       const lower=[$('.chart',res),$('#foot')].filter(Boolean);lower.forEach(el=>{el._keep=true;el._lag=()=>Math.round(clamp((due||performance.now()+900)-performance.now(),0,1600))});

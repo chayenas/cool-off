@@ -8,15 +8,34 @@ Live: **https://cool-off.pages.dev** · Proof: **https://cool-off.pages.dev/proo
 
 | | |
 |---|---|
-| ![Landing](docs/1-landing.png) | ![A reading](docs/2-reading.png) |
-| ![FOMO record](docs/3-fomo-record.png) | ![Proof](docs/4-proof.png) |
+| ![First visit: a live pumped token, already read](docs/1-landing.png) | ![A reading with money framing and the safety row](docs/2-reading.png) |
+| ![FOMO record of a sample wallet](docs/3-fomo-record.png) | ![Proof](docs/4-proof.png) |
+
+![Mobile: first visit, a Cool off. reading, and a token that fails the safety check](docs/5-mobile.png)
 
 ## What it does
 
-1. **Read the wave.** For any Solana mint, Cool-Off pulls the token's top pool and its hourly candles from CoinGecko, then measures the move over the last six hours. Up 15% or more reads *hot* (cool off), 5 to 15% *warm*, anything less *all clear*.
-2. **Set a cooler price.** When it is hot, it suggests a price 8% below now and builds a **Jupiter limit order** (Trigger API) that you sign in your own wallet (Phantom, Solflare, Backpack). It only buys if the price cools to that level, and it is open for **6 hours**, the same window the backtest measured. Cool-Off never holds funds and adds no fee. **Buy at market anyway** sits right beside it.
-3. **Your FOMO record.** Paste a wallet. Cool-Off reads up to 200 of its swaps older than seven hours (parsed history from Helius, falling back to plain Solana RPC), prices each buy with CoinGecko pool candles, and counts the buys made right after a 15% pump, plus what waiting six hours would have saved or cost. Typical wallet: 8 to 20 seconds.
-4. **Share it as a Blink.** Every reading has a link (`/t/<mint>`) with its own server-rendered share card (`/og/<mint>.png`), and the same reading is a **Solana Action**: `/api/actions/cool?mint=<mint>` shows the verdict and sets the cooler limit ($10, $25 or any amount) from any Blink-aware wallet or app. `actions.json` maps `/t/*` to it, and the result page has a Blink button (opens on dial.to).
+1. **A live example on the first screen.** With no token in the link, the page picks the strongest pump in CoinGecko's Solana trending pools right now (6h change 15%+ and a "Cool off." verdict with 3+ days of candles, which also means it passed the safety check. If none qualifies it takes the first "Hot." one, then Bonk as a fixed fallback.) and shows its full reading, labeled "Pumping right now: <SYM>". A "Pumping right now" strip of five trending tokens sits under the paste box. The link does not change until you act.
+2. **Read the wave.** For any Solana mint, Cool-Off pulls the token's top pool and its hourly candles from CoinGecko, then measures the move over the last six hours. Four verdicts:
+   - **Cool off.** Up 15%+ in six hours. Set a buy 8% lower and wait.
+   - **Hot.** Up 15%+, but this pool's own past pumps (5 or more on record) were cheaper six hours later less often than a random hour (under 54%). A lower order is a gamble here, and the page says so.
+   - **No pump.** Under 15%. Nothing to wait out, buy normally.
+   - **Don't buy at all.** Any red safety chip (below). No order is offered.
+   The chart marks every past 15% pump, colors what happened six hours later, and draws the wait price.
+3. **Money framing.** An amount box (default $100, remembered in the browser) turns the backtest into dollars: "Buying $100 now? Across 675 pumps, waiting beat buying by 2.5% on average: about $2.50 on $100", plus the token's own record ("On FLOAT: 24 of its last 37 pumps were cheaper 6h later").
+4. **Safe to wait on?** Three chips under every reading, built from CoinGecko pool and holder data. They are our own checks, not a CoinGecko rating. Missing data shows a grey "n/a" and is never red.
+
+   | Chip | Red | Amber | Green |
+   |---|---|---|---|
+   | Liquidity (pool reserve, USD) | under $20k | under $100k | $100k+ |
+   | Pool age (`pool_created_at`) | under 1 day | under 3 days | 3 days+ |
+   | Top 10 holders (share of supply) | over 50% | over 30% | 30% or less |
+   | GT Score (only if holder data is missing) | under 30 | under 50 | 50+ |
+
+   A pool 30+ days old with $1M+ inside is capped at amber on holders, because there the big wallets are usually exchanges, locks or the pool itself. Any red chip makes the verdict "Don't buy at all." on the page, the share card, the `/t` link preview and the Blink, and the order button is disabled.
+5. **Set a cooler price.** When it is hot, it suggests a price 8% below now and builds a **Jupiter limit order** (Trigger API) that you sign in your own wallet (Phantom, Solflare, Backpack). It only buys if the price cools to that level, and it is open for **6 hours**, the same window the backtest measured. Cool-Off never holds funds and adds no fee. **Buy at market anyway** sits right beside it.
+6. **Your FOMO record.** Paste a wallet, connect one, or press **Try a sample wallet** (a real trader's wallet picked from recent buyers of trending meme pools, so you see the result before connecting anything). Cool-Off reads up to 200 of its swaps older than seven hours (parsed history from Helius, falling back to plain Solana RPC), prices each buy with CoinGecko pool candles, and counts the buys made right after a 15% pump, plus "Waiting 6h would have saved about $X" (the sum of each FOMO buy's dollar size times its move over the next six hours, with the honest sign: if the pumps kept running, it says waiting would have cost more). Typical wallet: 8 to 20 seconds.
+7. **Share it as a Blink.** Every reading has a link (`/t/<mint>`) with its own server-rendered share card (`/og/<mint>.png`), and the same reading is a **Solana Action**: `/api/actions/cool?mint=<mint>` shows the verdict and sets the cooler limit ($10, $25 or any amount) from any Blink-aware wallet or app. For a token that fails the safety check, GET shows the reason with the button disabled and POST refuses to build an order. `actions.json` maps `/t/*` to it, and the result page has a Blink button (opens on dial.to).
 
 ## The evidence
 
@@ -35,12 +54,13 @@ CIs are token-clustered bootstrap. It is a tilt, not a guarantee: 39% of the tim
 
 ## How the CoinGecko API is used
 
-All market data comes from the CoinGecko onchain API, through a small cached proxy (`functions/gt/[[path]].js`) so the key stays server-side:
+All market data comes from the CoinGecko onchain API, through a small cached proxy (`functions/gt/[[path]].js`) so the key stays server-side. A token read costs three calls (token + top pool, hourly candles, token info):
 
 | Endpoint | Used for |
 |---|---|
-| `/onchain/networks/solana/trending_pools` | trending strip and "pumping now" chips |
-| `/onchain/networks/solana/tokens/{mint}?include=top_pools` | token price, decimals, image, top pool |
+| `/onchain/networks/solana/trending_pools` | the live example on first visit, the "Pumping right now" strip and the ticker |
+| `/onchain/networks/solana/tokens/{mint}?include=top_pools` | token price, decimals, image, top pool, pool liquidity (`reserve_in_usd`) and pool age (`pool_created_at`) |
+| `/onchain/networks/solana/tokens/{mint}/info` | holder concentration (`holders.distribution_percentage.top_10`) and GT Score, for the safety row |
 | `/onchain/networks/solana/pools/{pool}/ohlcv/hour` | the six-hour reading, the token's own pump history, FOMO record pricing |
 | `/coins/markets`, `/coins/list`, `/onchain/.../tokens/{mint}/pools` | building the 199-coin backtest universe (`research/`) |
 
@@ -85,11 +105,20 @@ functions/api/actions/cool.js  the Solana Action: GET reading + card, POST unsig
 functions/actions.json.js      Blink rules: /t/* -> the Action
 functions/t/       /t/<mint>: the app with per-token Open Graph tags
 functions/og/      /og/<mint>.png: share card, SVG rendered with resvg-wasm
-lib/               cg.js (upstream), card.js (verdict rules + card drawing), edge.js (cache, wasm, fonts)
+lib/               verdict.js (the one set of verdict + safety rules), cg.js (upstream), card.js (card drawing), edge.js (cache, wasm, fonts)
+scripts/           sync-verdict.mjs, test-verdict.mjs + fixtures/ (saved candles), check.mjs (syntax + verdict test)
 research/          data fetch, out-of-sample analysis, proof.json builder
 ```
 
-`lib/card.js` repeats the verdict rules from `public/index.html` (15% threshold, 5% warm line, 6h window, −8% wait price). Change both together.
+## One verdict, everywhere
+
+`lib/verdict.js` holds every rule (15% threshold, 6h window, −8% wait price, the Hot test on the pool's own pumps, the safety thresholds). The share card, the `/t` link preview and the Blink import it. `public/index.html` carries a mirrored copy between `/*VERDICT-BEGIN*/` and `/*VERDICT-END*/`, so the page still needs no build step.
+
+```bash
+node scripts/sync-verdict.mjs     # after editing lib/verdict.js: rewrites the copy inside index.html
+node scripts/test-verdict.mjs     # both copies identical, and identical verdicts on saved candle fixtures
+node scripts/check.mjs            # node --check on inline scripts, functions, lib, scripts, then the verdict test
+```
 
 Data provided by [CoinGecko](https://www.coingecko.com/en/api).
 

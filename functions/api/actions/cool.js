@@ -1,5 +1,6 @@
 // Solana Action (Blink) for a Cool-Off reading: /api/actions/cool?mint=<mint>
 // GET describes the reading (verdict, the cooler price) with the share card as its image.
+// The verdict comes from lib/verdict.js, the same rules the page runs. A token with a red safety chip gets no order.
 // POST returns an unsigned Jupiter Trigger limit order (USDC -> token, 8% below now, open 6 hours)
 // for the visitor's wallet to sign. The server never signs and never holds funds.
 import { isMint, blurb, usd } from '../../../lib/card.js';
@@ -29,10 +30,12 @@ export async function onRequestGet({ request, env, waitUntil }) {
   if (!s) return json({ type: 'action', icon, title: 'Cool-Off', label: 'Unavailable', disabled: true,
     description: 'We could not read this token on CoinGecko right now. Try again in a minute.' });
   const { sym, desc } = blurb(s);
+  // a token that fails the safety check gets no order button: same rule as the page (lib/verdict.js)
+  if (!s.canOrder) return json({ type: 'action', icon, title: `${sym}: ${s.word}`, label: 'No order on this token', disabled: true, description: desc });
   const href = v => `/api/actions/cool?mint=${mint}&usd=${v}`;
   return json({
     type: 'action', icon, title: `${sym}: ${s.word}`, label: `Set limit at ${usd(s.wait)}`,
-    description: `${desc} The button sets a Jupiter limit buy in USDC at ${usd(s.wait)} (8% below now), open ${HOURS} hours. You sign it; Cool-Off never holds funds.`,
+    description: `${desc} The button sets a Jupiter limit buy in USDC at ${usd(s.wait)} (8% below now), open ${HOURS} hours. You sign it. Cool-Off never holds funds.`,
     links: { actions: [
       { type: 'transaction', label: '$10', href: href(10) },
       { type: 'transaction', label: '$25', href: href(25) },
@@ -51,6 +54,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (!(amt >= MIN_USD && amt <= MAX_USD)) return json({ message: `Amount must be between $${MIN_USD} and $${MAX_USD} USDC` }, 400);
     const s = await getSummary(env, mint, waitUntil, url.origin);
     if (!s || !(s.wait > 0)) return json({ message: 'Could not read this token right now, try again in a minute' }, 503);
+    if (!s.canOrder) return json({ message: `Don't buy at all. ${s.reason} Cool-Off does not set orders on tokens that fail its safety check.`.slice(0, 240) }, 422);
     let dec = s.decimals;
     if (!Number.isInteger(dec)) dec = +(await cgGet(env, `/networks/solana/tokens/${mint}`)).data.attributes.decimals;
     if (!Number.isInteger(dec) || dec < 0 || dec > 18) return json({ message: 'Token decimals unavailable' }, 503);
