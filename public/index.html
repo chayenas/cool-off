@@ -1143,6 +1143,28 @@ async function autoExample(mints){
   if(!pick){ try{ pick=await read(FALLBACK_MINT) }catch(e){ return } }
   if(userActed) return;
   pick.auto=true; state=pick; render(); drawChart();
+  if(pick.v.code!=='cool') savedChip();
+}
+/* no live "Cool off." right now: offer one saved reading, clearly dated and never called live.
+   example-cool.json holds the raw CoinGecko responses for FLOAT as read on 14 Dec 2026, 06:54 UTC, so the verdict is recomputed with the clock set to that moment */
+const SAVED_EX='/example-cool.json';
+const savedWhen=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';
+async function readSaved(){
+  const r=await fetch(SAVED_EX); if(!r.ok) throw new Error('Saved example not found');
+  const fx=await r.json(), ta=fx.token.data.attributes, pa=fx.token.included[0].attributes;
+  const o=fx.ohlcv.data.attributes.ohlcv_list.slice().sort((a,b)=>a[0]-b[0]);
+  const ia=fx.info&&fx.info.data&&fx.info.data.attributes, hd=ia&&ia.holders&&ia.holders.distribution_percentage;
+  const v=verdict(o,+ta.price_usd,{reserveUsd:pa.reserve_in_usd,createdAt:pa.pool_created_at,top10:hd&&hd.top_10,gtScore:ia&&ia.gt_score},fx.saved);
+  return {mint:fx.mint,ta,pool:pa.address,pname:pa.name,o,v,ev:v.ev,price:v.price,ch6:v.ch6,lower:v.lower,med:v.med,dip:BASE.dip,wait:v.wait,own:v.own,saved:fx.saved};
+}
+function savedChip(){
+  const box=$('#tryhot'); if(!box||box.querySelector('.tw[data-saved]')) return;
+  const b=document.createElement('button'); b.type='button'; b.className='tw'; b.dataset.saved='1';
+  b.innerHTML='Saved example · <b>Cool off</b>'; b.title='A real reading saved earlier. Not live.';
+  b.onclick=async()=>{ userActed=true; const my=++readSeq;
+    try{ const s=await readSaved(); if(my!==readSeq) return; state=s; render(); drawChart();
+      setTimeout(()=>$('#result').scrollIntoView({behavior:'smooth',block:'start'}),300) }catch(e){ b.innerHTML='Saved example unavailable'; b.disabled=true } };
+  box.appendChild(b);
 }
 
 const amtNow=()=>{const v=+$('#amt2').value; return v>0?v:100};
@@ -1186,6 +1208,7 @@ function render(){
   $('#limit').disabled=!v.canOrder;
   $('#limit').textContent = !v.canOrder? 'No order on this token' : wallet? `Set limit at ${usd(s.wait)}` : `Connect & set limit at ${usd(s.wait)}`;
   $('#market').textContent=code==='clear'?'Buy at market now':'Buy at market anyway';
+  $('#market').style.display=''; $('#share').style.display='';
   $('#market').onclick=()=>window.open(`https://jup.ag/swap/USDC-${s.mint}`,'_blank');
   $('#shB').style.display=v.canOrder?'':'none';
   $('#foot').innerHTML=`Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a>: onchain hourly candles for ${esc(s.pname)} (${Math.round((s.o.at(-1)[0]-s.o[0][0])/86400)} days), pool liquidity, pool age and holder share. The verdict and the safety checks are Cool-Off's own. They are not CoinGecko fields. Backtest on ${BASE.universe} CoinGecko Solana Meme coins. Orders that never filled count as buying 6h later at the higher price, and the worst pump ran another +94%. <a href="/proof.html">See the proof</a>. Not financial advice.`;
@@ -1195,6 +1218,14 @@ function render(){
       +(code==='cool'?`A buy 8% lower sits at <b>${usd(s.wait)}</b>. `:code==='hot'?`Its pumps usually kept running. `:'')+`<a href="#result" id="alGo">See the full reading ↓</a>`;
     $('#alGo').onclick=e=>{e.preventDefault();$('#result').scrollIntoView({behavior:'smooth',block:'start'})};
   } else al.style.display='none';
+  if(s.saved){ // a saved reading: say so everywhere, and no order on an old price
+    $('#readk').textContent=`Saved example: ${s.ta.symbol} · not live`;
+    $('#readtime').textContent=`read on ${savedWhen(s.saved)}`;
+    $('#limit').disabled=true; $('#limit').textContent='Saved example, no order';
+    $('#shB').style.display='none';
+    $('#market').style.display='none'; $('#share').style.display='none'; $('#waitd').textContent=`${pctf(s.dip,0)} from saved`; // no share: FLOAT's link would open its live verdict, not this one
+    $('#why').insertAdjacentHTML('beforeend',`<span class="warn">This is a real reading saved on ${savedWhen(s.saved)}, kept so you can see a "Cool off." verdict when no live token shows one. Prices have moved since. Paste any token for a live reading.</span>`);
+  }
   setShare();
 }
 
@@ -1247,7 +1278,7 @@ function setAmt(v,from){ v=Math.max(0,Math.round(+v||0)); if(from!=='usd') $('#u
 $('#usd').oninput=()=>setAmt($('#usd').value,'usd'); $('#amt2').oninput=()=>setAmt($('#amt2').value,'amt2');
 document.querySelectorAll('.amt .q button').forEach(b=>b.onclick=()=>setAmt(b.dataset.v));
 $('#limit').onclick=async()=>{
-  const s=state, btn=$('#limit'); if(!s||!s.v.canOrder) return; $('#status').className='status';
+  const s=state, btn=$('#limit'); if(!s||s.saved||!s.v.canOrder) return; $('#status').className='status';
   try{
     if(!wallet && !(await connect(true))) return;
     const amt=Math.max(5,+$('#usd').value||100), dec=+s.ta.decimals;
