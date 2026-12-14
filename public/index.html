@@ -890,9 +890,12 @@ function etchRender(now){
   // sky first, then the boat, so water crosses the hull
   drawClouds(t,w,h,stacked,mobile);drawGulls(t,w,h,stacked,mobile);
   // where patience waits: the lowest water before the crest, out of the headline corner
-  let bi=-1,bl=1e9;const from=Math.round(steps*(stacked?.06:.36)),to=ci-Math.round(steps*.07);
-  for(let i=from;i<to;i++){if(S0[i]<bl){bl=S0[i];bi=i}}
-  if(bi<0||to-from<steps*.05){bi=-1;bl=1e9;for(let i=ci+Math.round(steps*.09);i<steps-Math.round(steps*.04);i++){if(S0[i]<bl){bl=S0[i];bi=i}}}
+  // score each spot by the highest water within a boat's length either side, so a trough at the foot of a cliff
+  // (where the wall would run through the sail) loses to a stretch of open water the whole boat fits in
+  const bhw=Math.max(2,Math.ceil(60*(mobile?.74:1.08)*steps/w)),wmax=i=>{let m=-1e9;for(let j=Math.max(0,i-bhw),e=Math.min(steps,i+bhw);j<=e;j++)if(S0[j]>m)m=S0[j];return m};
+  let bi=-1,bl=1e9;const from=Math.max(bhw,Math.round(steps*(stacked?.06:Math.max(.36,skyL-.05)))),to=ci-Math.max(bhw,Math.round(steps*.07));
+  for(let i=from;i<to;i++){const v=wmax(i)+.3*S0[i];if(v<bl){bl=v;bi=i}}
+  if(bi<0||to-from<steps*.05){bi=-1;bl=1e9;for(let i=ci+Math.max(bhw,Math.round(steps*.09));i<steps-Math.max(bhw,Math.round(steps*.04));i++){const v=wmax(i)+.3*S0[i];if(v<bl){bl=v;bi=i}}}
   if(bi<0)bi=Math.round(steps*.5);
   const bxT=bi/steps;
   if(boatX<0||RM)boatX=bxT;
