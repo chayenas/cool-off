@@ -1056,7 +1056,7 @@ async function loadHot(){
     // the strip starts with names only: CoinGecko's rolling 6h change is not our window, so each chip waits for our own reading (stripChips)
     $('#tryhot').innerHTML=`<span class="lbl">${hot.length?'Pumping right now':'Trending now'}</span>`+strip.map((t,i)=>`<button class="tw" type="button" data-m="${esc(t.mint)}"${i===0?' id="tryBtn"':''}>${esc(t.sym)}</button>`).join('');
     document.querySelectorAll('.tk,.tw[data-m]').forEach(b=>b.onclick=()=>{$('#mint').value=b.dataset.m;check(b.dataset.m)});
-    return strip.map(t=>t.mint);
+    return [...strip,...out.filter(t=>!strip.includes(t))].slice(0,12).map(t=>t.mint); // first 5 are the strip; the rest are spares autoExample can try for a "Cool off." example
   }catch(e){$('#hot').innerHTML='<span class="lbl" style="padding:22px 34px">'+esc(e.message)+'</span>';$('#tryhot').innerHTML=''}
   return [];
 }
@@ -1131,7 +1131,15 @@ async function autoExample(mints){
   const reads=(await Promise.allSettled(mints.slice(0,5).map(read))).map(r=>r.status==='fulfilled'?r.value:null);
   stripChips(reads);
   if(userActed) return;
-  let pick=reads.find(s=>s&&s.v.code==='cool'&&s.o.length>=72)||reads.find(s=>s&&s.v.code==='hot')||null;
+  const cool=rs=>rs.find(s=>s&&s.v.code==='cool'&&s.o.length>=72);
+  let pick=cool(reads);
+  if(!pick&&mints.length>5){ // no "Cool off." on the strip: look a little further down the trending list before showing "Hot."
+    const t4=m=>Promise.race([read(m),new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),4000))]); // a slow spare must not hold up the Hot fallback
+    const more=(await Promise.allSettled(mints.slice(5,12).map(t4))).map(r=>r.status==='fulfilled'?r.value:null);
+    if(userActed) return;
+    pick=cool(more);
+  }
+  pick=pick||reads.find(s=>s&&s.v.code==='hot')||null;
   if(!pick){ try{ pick=await read(FALLBACK_MINT) }catch(e){ return } }
   if(userActed) return;
   pick.auto=true; state=pick; render(); drawChart();
