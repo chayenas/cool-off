@@ -32,10 +32,11 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const { sym, desc } = blurb(s);
   // a token that fails the safety check gets no order button: same rule as the page (lib/verdict.js)
   if (!s.canOrder) return json({ type: 'action', icon, title: `${sym}: ${s.word}`, label: 'No order on this token', disabled: true, description: desc });
-  const href = v => `/api/actions/cool?mint=${mint}&usd=${v}`;
+  const href = v => `/api/actions/cool?mint=${mint}&usd=${v}`, clear = s.code === 'clear';
+  // no pump: the advice is to buy normally, so the order is offered as what it is, a lower buy anyway
   return json({
-    type: 'action', icon, title: `${sym}: ${s.word}`, label: `Set limit at ${usd(s.wait)}`,
-    description: `${desc} The button sets a Jupiter limit buy in USDC at ${usd(s.wait)} (8% below now), open ${HOURS} hours. You sign it. Cool-Off never holds funds.`,
+    type: 'action', icon, title: `${sym}: ${s.word}`, label: clear ? 'Set a lower buy anyway' : `Set limit at ${usd(s.wait)}`,
+    description: `${desc} ${clear ? 'If you still want a lower price, the button' : 'The button'} sets a Jupiter limit buy in USDC at ${usd(s.wait)} (8% below now), open ${HOURS} hours. You sign it. Cool-Off never holds funds.`,
     links: { actions: [
       { type: 'transaction', label: '$10', href: href(10) },
       { type: 'transaction', label: '$25', href: href(25) },

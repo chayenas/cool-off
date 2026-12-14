@@ -83,6 +83,7 @@ h1 em{font-style:italic;font-weight:400;color:var(--verm)}
 .tw{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line2);background:color-mix(in oklab,var(--paper) 70%,#fff);padding:9px 13px;cursor:pointer;color:var(--ink2)}
 .tw:hover{border-color:var(--ink);color:var(--ink)}
 .tw b{color:var(--verm);font-weight:600}
+.rwhy .snapnote{display:block;margin-top:8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:var(--mute)}
 
 /* the engraving */
 .plate{position:absolute;left:calc(50% - 50vw);width:100vw;bottom:0;height:74%;z-index:1;pointer-events:none}
@@ -766,7 +767,8 @@ function verdict(o, price, safe, now){
 const GT = '/gt'; // server-side cached proxy to CoinGecko onchain API (see server.py)
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const $ = s => document.querySelector(s);
-const pctf = (x,d=1) => (x>=0?'+':'')+(x*100).toFixed(d)+'%';
+// a move that rounds to zero prints as 0%, never -0% or +0%
+const pctf = (x,d=1) => { const t=(x*100).toFixed(d); return (+t===0? (0).toFixed(d) : (x>=0?'+':'')+t)+'%' };
 const usd = p => p>=1? '$'+p.toFixed(2) : p>=0.01? '$'+p.toFixed(4) : '$'+p.toPrecision(3);
 const esc = v => String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const img = u => typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u)?`<img src="${esc(u)}" alt="">`:`<span class="ph"></span>`;
@@ -1047,13 +1049,14 @@ async function loadHot(){
       seen.add(t.address); out.push({sym:t.symbol, mint:t.address, img:t.image_url, ch:+p.attributes.price_change_percentage.h6, px:+p.attributes.base_token_price_usd});
     }
     out.sort((a,b)=>b.ch-a.ch);
-    const chip=t=>`<button class="tk" data-m="${esc(t.mint)}">${img(t.img)}<div><b>${esc(t.sym)}</b><span>${t.px?usd(t.px)+' ':''}<span class="${t.ch>=0?'up':'dn'}">${t.ch>=0?'+':''}${t.ch.toFixed(1)}%</span> · 6h</span></div></button>`;
+    const chip=t=>`<button class="tk" data-m="${esc(t.mint)}">${img(t.img)}<div><b>${esc(t.sym)}</b><span>${t.px?usd(t.px)+' ':''}<span class="${t.ch>=0?'up':'dn'}">${t.ch>=0?'+':''}${t.ch.toFixed(1)}%</span> · 6h, CoinGecko</span></div></button>`;
     const row=out.slice(0,14).map(chip).join('');
     $('#hot').innerHTML=row+row;
-    const hot=out.filter(t=>t.ch>=TH*100).slice(0,5);
-    $('#tryhot').innerHTML=`<span class="lbl">${hot.length?'Pumping right now':'Trending now'}</span>`+(hot.length?hot:out.slice(0,5)).map((t,i)=>`<button class="tw" type="button" data-m="${esc(t.mint)}"${i===0?' id="tryBtn"':''}>${esc(t.sym)} <b>${t.ch>=0?'+':''}${t.ch.toFixed(0)}%</b></button>`).join('');
+    const hot=out.filter(t=>t.ch>=TH*100).slice(0,5), strip=hot.length?hot:out.slice(0,5);
+    // the strip starts with names only: CoinGecko's rolling 6h change is not our window, so each chip waits for our own reading (stripChips)
+    $('#tryhot').innerHTML=`<span class="lbl">${hot.length?'Pumping right now':'Trending now'}</span>`+strip.map((t,i)=>`<button class="tw" type="button" data-m="${esc(t.mint)}"${i===0?' id="tryBtn"':''}>${esc(t.sym)}</button>`).join('');
     document.querySelectorAll('.tk,.tw[data-m]').forEach(b=>b.onclick=()=>{$('#mint').value=b.dataset.m;check(b.dataset.m)});
-    return hot.map(t=>t.mint);
+    return strip.map(t=>t.mint);
   }catch(e){$('#hot').innerHTML='<span class="lbl" style="padding:22px 34px">'+esc(e.message)+'</span>';$('#tryhot').innerHTML=''}
   return [];
 }
@@ -1114,13 +1117,21 @@ async function check(mint){
 }
 /* first visit, no token in the address: show a live pumped token as an example. the address bar is left alone */
 const FALLBACK_MINT='DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'; // Bonk: always has a pool and history
+// the strip tokens are read in parallel (3 cached /gt calls each). each chip then shows our own 6h move and verdict,
+// the same numbers the reading shows. a token we could not read is dropped from the strip
+const STRIP_WORD={cool:'Cool off',hot:'Hot',clear:'No pump',avoid:'Don\u2019t buy'};
+function stripChips(reads){
+  const box=$('#tryhot'), by=new Map(reads.filter(Boolean).map(s=>[s.mint,s]));
+  box.querySelectorAll('.tw[data-m]').forEach(b=>{ const s=by.get(b.dataset.m); if(!s){ b.remove(); return }
+    const c=s.v.code; b.innerHTML=`${esc(s.ta.symbol)} `+(c==='avoid'?`· <b>${STRIP_WORD[c]}</b>`:`<b>${pctf(s.ch6,0)}</b> · ${STRIP_WORD[c]}`) });
+  const first=box.querySelector('.tw[data-m]'); if(!first){ box.innerHTML=''; return }
+  first.id='tryBtn'; box.querySelector('.lbl').textContent=[...by.values()].some(s=>s.v.pumped)?'Pumping right now':'Trending now';
+}
 async function autoExample(mints){
-  let pick=null, second=null;
-  for(const m of mints.slice(0,5)){
-    if(userActed) return;
-    try{ const s=await read(m); if(s.v.code==='cool'&&s.o.length>=72){pick=s;break} if(!second&&s.v.code==='hot') second=s }catch(e){}
-  }
-  pick=pick||second;
+  const reads=(await Promise.allSettled(mints.slice(0,5).map(read))).map(r=>r.status==='fulfilled'?r.value:null);
+  stripChips(reads);
+  if(userActed) return;
+  let pick=reads.find(s=>s&&s.v.code==='cool'&&s.o.length>=72)||reads.find(s=>s&&s.v.code==='hot')||null;
   if(!pick){ try{ pick=await read(FALLBACK_MINT) }catch(e){ return } }
   if(userActed) return;
   pick.auto=true; state=pick; render(); drawChart();
@@ -1153,9 +1164,9 @@ function render(){
   $('#why').innerHTML = code==='avoid'
     ? `${esc(v.safety.reason)} A cheaper price does not fix that, so we will not set an order on it. It moved <b>${up}</b> in six hours.`
     : code==='cool'
-    ? `Up <b>${up}</b> in six hours. After pumps like this, the price was <b>lower six hours later ${Math.round(s.lower*100)}% of the time</b> (${src}). So set a buy 8% lower and wait.`+young
+    ? `Up <b>${up.replace(/^\+/,'')}</b> in six hours. After pumps like this, the price was <b>lower six hours later ${Math.round(s.lower*100)}% of the time</b> (${src}). So set a buy 8% lower and wait.`+young
     : code==='hot'
-    ? `Up <b>${up}</b> in six hours. But this pool usually kept running after its pumps: it was <b>cheaper six hours later only ${Math.round(s.lower*100)}% of the time</b> (${src}). A lower buy order is a gamble on this one.`+young
+    ? `Up <b>${up.replace(/^\+/,'')}</b> in six hours. But this pool usually kept running after its pumps: it was <b>cheaper six hours later only ${Math.round(s.lower*100)}% of the time</b> (${src}). A lower buy order is a gamble on this one.`+young
     : `<b>${up}</b> in six hours. ${s.ch6>=0.05?'It is up a little, but below our 15% line. ':''}That is not a pump, so there is nothing to wait out. Buy normally, on your own view of the token.`;
   moneyLine();
   $('#safe').innerHTML=`<span class="lbl">Safe to wait on?</span><div class="chips">`+v.safety.chips.map(c=>`<div class="sc ${c.level}"><span class="k">${esc(c.label)}</span><b>${esc(c.value)}</b><span class="t">${esc(c.text)}</span></div>`).join('')
@@ -1172,7 +1183,7 @@ function render(){
   $('#foot').innerHTML=`Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a>: onchain hourly candles for ${esc(s.pname)} (${Math.round((s.o.at(-1)[0]-s.o[0][0])/86400)} days), pool liquidity, pool age and holder share. The verdict and the safety checks are Cool-Off's own. They are not CoinGecko fields. Backtest on ${BASE.universe} CoinGecko Solana Meme coins. Orders that never filled count as buying 6h later at the higher price, and the worst pump ran another +94%. <a href="/proof.html">See the proof</a>. Not financial advice.`;
   const al=$('#autoline');
   if(s.auto){ al.style.display='block';
-    al.innerHTML=`<span class="lbl">${v.pumped?'Pumping right now':'Live example'}</span><b>${sym}</b> is ${s.ch6>=0?'up':'down'} ${pctf(Math.abs(s.ch6),0).slice(1)} in 6h. <em>${esc(v.word)}</em> `
+    al.innerHTML=`<span class="lbl">${v.pumped?'Pumping right now':'Live example'}</span><b>${sym}</b> ${pctf(s.ch6,0)==='0%'?'is flat':`is ${s.ch6>=0?'up':'down'} ${pctf(Math.abs(s.ch6),0).slice(1)}`} in 6h. <em>${esc(v.word)}</em> `
       +(code==='cool'?`A buy 8% lower sits at <b>${usd(s.wait)}</b>. `:code==='hot'?`Its pumps usually kept running. `:'')+`<a href="#result" id="alGo">See the full reading ↓</a>`;
     $('#alGo').onclick=e=>{e.preventDefault();$('#result').scrollIntoView({behavior:'smooth',block:'start'})};
   } else al.style.display='none';
@@ -1331,30 +1342,45 @@ async function fomoRecord(owner,progress){
 }
 // a real wallet picked from recent buyers of trending meme pools (not ours, not a bot): shows the record without connecting
 const SAMPLE_WALLET='AtBUu4zi4d1Ljb7Yszf5Q5wk8zY7AK1C3cVpm1gm9pYS';
+// a saved result of the sample wallet (real, read on the date in "at"). a cold live read can take 20s or more,
+// so the saved one shows at once, labelled with its date, and the live read replaces it when it lands.
+// refresh: on the page, run fomoRecord(SAMPLE_WALLET) in the console and copy the totals and the 8 rows shown
+const SAMPLE_SNAP={"at":"2026-12-14","scanned_tx":138,"failed_tx":0,"raw_buys":106,"priced_buys":78,"fomo_buys":16,"fomo_cheaper6h":7,"fomo_usd":5573.64,"fomo_tax_usd":142.51,"list":[{"ts":1797171634,"symbol":"paws","image":"https://coin-images.coingecko.com/coins/images/102179854/large/c9vrju1t9ctsbcuu9tzrkskikxkb.?1793246073","usd":611.73,"pump6h":0.1602,"fwd6h":0.0429,"fomo":true},{"ts":1796983215,"symbol":"Punch","image":"https://coin-images.coingecko.com/coins/images/102171922/large/resized-custom_%281%29.jpg?1770780738","usd":817.36,"pump6h":9.1792,"fwd6h":-0.252,"fomo":true},{"ts":1795815288,"symbol":"JIMMY","image":"https://coin-images.coingecko.com/coins/images/102180412/large/ivxggoguvrnxuj1wnbtft1xw6u4g.?1795532164","usd":51.73,"pump6h":0.5827,"fwd6h":-0.0767,"fomo":true},{"ts":1795811700,"symbol":"PATRICK","image":"https://assets.geckoterminal.com/ee7jdm6i5wct7oerg0taj8k7n6qw","usd":140.34,"pump6h":0.33,"fwd6h":0.5474,"fomo":true},{"ts":1795811488,"symbol":"FIONA","image":"https://coin-images.coingecko.com/coins/images/102180381/large/1sopyh9vztlbskjzbj7zl8gr35sw.?1795304487","usd":591.24,"pump6h":0.3638,"fwd6h":-0.1133,"fomo":true},{"ts":1795808614,"symbol":"JIMMY","image":"https://coin-images.coingecko.com/coins/images/102180412/large/ivxggoguvrnxuj1wnbtft1xw6u4g.?1795532164","usd":495.2,"pump6h":0.6295,"fwd6h":0.0845,"fomo":true},{"ts":1795538793,"symbol":"NEVERDOOM","image":"https://assets.geckoterminal.com/xevlkdf77nrmd5nas60i9sv83m0f","usd":103.62,"pump6h":0.1761,"fwd6h":0.0405,"fomo":true},{"ts":1795538756,"symbol":"NEVERDOOM","image":"https://assets.geckoterminal.com/xevlkdf77nrmd5nas60i9sv83m0f","usd":104.68,"pump6h":0.1761,"fwd6h":0.0405,"fomo":true}]};
+const snapDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+function paintRecord(r,sample){
+  const who=sample?'This wallet':'You', whose=sample?'its':'your';
+  if(!r.priced_buys){ $('#rline').textContent='No buys we could price yet.'; $('#rwhy').textContent=`Read ${r.scanned_tx} transactions${r.failed_tx?` (${r.failed_tx} unreadable)`:''}: ${r.raw_buys} token buys, none on a pool CoinGecko has hourly candles for around the time of the buy.`; $('#taxbox').innerHTML=''; $('#rbuys').innerHTML=''; return }
+  const f=r.fomo_buys, tax=r.fomo_tax_usd, m2=v=>'$'+(Math.abs(v)<100?Math.abs(v).toFixed(2):Math.round(Math.abs(v)).toLocaleString('en-US'));
+  $('#rline').innerHTML = f? `${who} bought right after a pump <span class="h">${f} of ${r.priced_buys}</span> times.` : `<span class="c">Zero FOMO buys</span> in ${whose} last ${r.priced_buys}.`;
+  $('#rwhy').innerHTML = f? `${r.fomo_cheaper6h} of those ${f} were cheaper six hours later. ${who} put ${m2(r.fomo_usd)} into those buys. `
+      +(tax>=0?`<b>Waiting 6h would have saved about ${m2(tax)}.</b>`:`<b>Waiting 6h would have cost about ${m2(tax)} more.</b> This time the pumps kept running, and we say so.`)
+      +(sample?' This is a real wallet we picked as an example. Connect or paste yours to see your own.':'')
+    : `${who} did not chase 15%+ pumps in this window.${sample?'':' Keep it that way.'}`;
+  $('#taxbox').innerHTML=f?`<div class="lbl">${tax>=0?'Waiting would have saved':'Waiting would have cost'}</div><b style="color:${tax>=0?'var(--verm)':'var(--green)'}">${m2(tax)}</b>`:'';
+  $('#rbuys').innerHTML=r.list.filter(b=>b.fwd6h!==null).sort((a,b)=>(b.fomo-a.fomo)||(b.ts-a.ts)).slice(0,8).map(b=>`<div class="buy">${img(b.image)}<span><b>${esc(b.symbol)}</b> · ${new Date(b.ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span><span class="usd">$${b.usd.toFixed(b.usd<10?2:0)}</span><span class="tag ${b.fomo?'':'calm'}">${b.fomo?'after '+pctf(b.pump6h,0):'calm buy'}</span><span style="color:${b.fwd6h<0?'var(--green)':'var(--ochre)'}">6h ${pctf(b.fwd6h,0)}</span></div>`).join('');
+}
+let recSeq=0;
 async function record(addr,sample){
-  const R=$('#record'), short=addr.slice(0,4)+'…'+addr.slice(-4), who=sample?'This wallet':'You', whose=sample?'its':'your';
-  R.style.display='block'; $('#rk').textContent=(sample?'Sample wallet · FOMO record · ':'Your FOMO record · ')+short;
-  $('#rline').textContent=sample?'Reading the sample wallet\'s swaps…':'Reading your swaps…'; $('#rwhy').textContent='Wallet history from Solana, prices from CoinGecko pool candles.'; $('#rbuys').innerHTML=''; $('#taxbox').innerHTML='';
+  const R=$('#record'), short=addr.slice(0,4)+'…'+addr.slice(-4), my=++recSeq, kick=(sample?'Sample wallet · FOMO record · ':'Your FOMO record · ')+short;
+  R.style.display='block'; $('#rk').textContent=kick;
+  const snap=sample&&SAMPLE_SNAP, note=t=>{ const n=document.createElement('small'); n.className='snapnote'; n.textContent=t; $('#rwhy').appendChild(n) };
+  if(snap){ $('#rk').textContent=kick+' · saved '+snapDate(snap.at); paintRecord(snap,true); note(`Saved result from ${snapDate(snap.at)}. Refreshing it live…`) }
+  else { $('#rline').textContent=sample?'Reading the sample wallet\'s swaps…':'Reading your swaps…'; $('#rwhy').textContent='Wallet history from Solana, prices from CoinGecko pool candles.'; $('#rbuys').innerHTML=''; $('#taxbox').innerHTML='' }
   setTimeout(()=>R.scrollIntoView({behavior:'smooth',block:'start'}),100);
   try{
-    const r=await fomoRecord(addr,m=>$('#rline').textContent=sample?m.replace('your','its'):m);
-    if(!r.priced_buys){ $('#rline').textContent='No buys we could price yet.'; $('#rwhy').textContent=`Read ${r.scanned_tx} transactions${r.failed_tx?` (${r.failed_tx} unreadable)`:''}: ${r.raw_buys} token buys, none on a pool CoinGecko has hourly candles for around the time of the buy.`; return }
-    const f=r.fomo_buys, tax=r.fomo_tax_usd, m2=v=>'$'+(Math.abs(v)<100?Math.abs(v).toFixed(2):Math.round(Math.abs(v)).toLocaleString('en-US'));
-    $('#rline').innerHTML = f? `${who} bought right after a pump <span class="h">${f} of ${r.priced_buys}</span> times.` : `<span class="c">Zero FOMO buys</span> in ${whose} last ${r.priced_buys}.`;
-    $('#rwhy').innerHTML = f? `${r.fomo_cheaper6h} of those ${f} were cheaper six hours later. ${who} put ${m2(r.fomo_usd)} into those buys. `
-        +(tax>=0?`<b>Waiting 6h would have saved about ${m2(tax)}.</b>`:`<b>Waiting 6h would have cost about ${m2(tax)} more.</b> This time the pumps kept running, and we say so.`)
-        +(sample?' This is a real wallet we picked as an example. Connect or paste yours to see your own.':'')
-      : `${who} did not chase 15%+ pumps in this window.${sample?'':' Keep it that way.'}`;
-    if(f) $('#taxbox').innerHTML=`<div class="lbl">${tax>=0?'Waiting would have saved':'Waiting would have cost'}</div><b style="color:${tax>=0?'var(--verm)':'var(--green)'}">${m2(tax)}</b>`;
-    $('#rbuys').innerHTML=r.list.filter(b=>b.fwd6h!==null).sort((a,b)=>(b.fomo-a.fomo)||(b.ts-a.ts)).slice(0,8).map(b=>`<div class="buy">${img(b.image)}<span><b>${esc(b.symbol)}</b> · ${new Date(b.ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span><span class="usd">$${b.usd.toFixed(b.usd<10?2:0)}</span><span class="tag ${b.fomo?'':'calm'}">${b.fomo?'after '+pctf(b.pump6h,0):'calm buy'}</span><span style="color:${b.fwd6h<0?'var(--green)':'var(--ochre)'}">6h ${pctf(b.fwd6h,0)}</span></div>`).join('');
-  }catch(e){ $('#rline').textContent='Could not read this wallet.'; $('#rwhy').textContent=e.message }
+    const r=await fomoRecord(addr,m=>{ if(!snap&&my===recSeq) $('#rline').textContent=sample?m.replace('your','its'):m });
+    if(my!==recSeq) return;
+    $('#rk').textContent=kick+(snap?' · live':''); paintRecord(r,sample);
+  }catch(e){ if(my!==recSeq) return;
+    if(snap){ $('#rwhy').querySelector('.snapnote').textContent=`Saved result from ${snapDate(snap.at)}. The live read failed just now: ${e.message}` }
+    else { $('#rline').textContent='Could not read this wallet.'; $('#rwhy').textContent=e.message } }
 }
 document.querySelectorAll('#sampleBtn,#xsample').forEach(b=>b.onclick=()=>record(SAMPLE_WALLET,true));
 $('#mineBtn').onclick=async()=>{ const v=$('#mint').value.trim(); const addr = (v.length>=32 && !(state&&v===state.mint)) ? v : (wallet || await connect(true)); if(addr) record(addr) };
 
 $('#f').onsubmit=e=>{e.preventDefault();check($('#mint').value)};
 { const boot=PATH_MINT||(location.hash.length>30?location.hash.slice(1):''); const hot=loadHot();
-  if(boot){ $('#mint').value=boot; check(boot) } else hot.then(autoExample) }
+  if(boot){ $('#mint').value=boot; check(boot) } hot.then(autoExample) } // with a token in the link, check() sets userActed, so autoExample only fills the strip
 addEventListener('resize',()=>state&&drawChart());
 </script>
 <script>
